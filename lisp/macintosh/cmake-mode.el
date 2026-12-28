@@ -1,1 +1,0 @@
-../windows/cmake-mode.el

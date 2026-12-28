@@ -1,34 +1,91 @@
-Emacsd
-======
+# emacsd
 
-This repository is my ~/.emacs.d directory. It is meant to be platform neutral.
+My Emacs configuration, for macOS and Linux, in the GUI and in a terminal.
 
+## Install
 
-Usage
------
-
-Simply put the following line into your .emacs file.
+It needs Emacs 31 or newer and, on first start, a network connection.
 
 ```
-(load "~/.emacs.d/lisp/hwang")
+git clone https://github.com/henry118/emacsd.git ~/.emacs.d
 ```
 
-Note that my implementation doesn't enforce the visual components such as the
-color themes or fonts. You have to make the changes in your .emacs to suite
-your own needs.
+Then start Emacs. The first start installs the packages.
 
-For pastbin module to work properly, you'll have to configure your own pastbin
-API key like this:
+Emacs reads `~/.emacs` instead of this configuration if that file exists.
 
-```
-(setenv "PASTEBIN_KEY" "pastebin-api-dev-key-here")
-```
+## Layout
 
-Tips
-----
+| File | Purpose |
+| --- | --- |
+| `early-init.el` | Frame settings, before the first window opens |
+| `init.el` | Loads the files in `lisp/` |
+| `lisp/init-*.el` | One file per topic |
+| `local.el` | Settings for this machine only; not tracked by git |
 
-* On Windows systems, Cygwin must be installed
-* For C/C++ completions, clang is a must
-* For Python completions, epc & jedi python packages are required
-* The emacstts requires pyttsx python package
-* EMMS module might require mplayer to be functional
+If a new package fails to install after an update, run `M-x package-refresh-contents` and
+restart Emacs.
+
+Install `gpg` if you want Emacs to check package signatures. Without it, packages
+are protected only by HTTPS.
+
+## Languages
+
+Emacs works without these tools; each one adds completion, navigation and error checks.
+
+| Language | Tool |
+| --- | --- |
+| C, C++ | `clangd` and a `compile_commands.json` file |
+| C, C++ without `compile_commands.json` | GNU Global: run `C-c i` once in the project |
+| Go | `go install golang.org/x/tools/gopls@latest` |
+| Rust | `rustup component add rust-analyzer rustfmt` |
+| Python | `uv tool install basedpyright` |
+| Shell | `uv tool install shellcheck-py` (error checks only) |
+| YAML | `uv tool install yamllint` (error checks only) |
+
+Highlighting for some languages needs a grammar. Emacs downloads and builds it when you
+first open such a file, which needs `git` and a C compiler.
+
+## Claude
+
+These need the `claude` command, logged in.
+
+- **Sessions** start in manual mode: Claude asks before each edit and shows it as a diff.
+  Press `q` in the diff, then answer `y` to accept or `n` to reject. You can change the
+  proposed text before you accept it.
+- **Quick ask and rewrite** send only your question and the selected text. Claude gets no
+  tools. A rewrite is shown as a patch; `C-c C-a` applies one change and `C-c RET a` applies
+  all of them.
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `M-.` / `M-,` | Go to definition / back |
+| `C-,` / `C-.` | Find references / implementations |
+| `M-m` | Jump to a symbol in this file |
+| `M-p` / `M-P` | Recompile / compile |
+| `M-o` | Switch between C header and source |
+| `C-c i` / `C-c u` | Create / update the gtags database |
+| `M-/` | Complete at point |
+| `C-<tab>` | Fold or unfold a block |
+| `C-;` | Edit all matches of the word at point |
+| `C-'` | Magit status |
+| `C-x o` | Pick a window |
+| `C-x b` | Switch buffer or recent file |
+| `C-x u` | Visual undo |
+| `M-y` | Pick from the kill ring |
+| `M-s l` / `M-s r` | Search this buffer / the project (needs `rg`) |
+| `C-x v ]` / `C-x v [` | Next / previous Git change in this file |
+| `C-x v n` | Undo the Git change at point |
+| `C-c <left>` | Undo a window layout change |
+| `M-i i` | Claude Code menu: start, continue or stop a session |
+| `M-i m` | Mention the current file or selection in the Claude session |
+| `M-i a` | Ask Claude a quick question, about the selection if there is one |
+| `M-i r` | Rewrite the selected lines |
+
+To edit many files at once: search with `M-s r`, press `C-c C-e` to export the results,
+`e` to edit them, `C-c C-c` to finish, and `C-x s` to save the files.
+
+In a terminal, `C-,`, `C-.`, `C-;`, `C-'` and `C-<tab>` need one that supports the Kitty keyboard
+protocol, such as Ghostty.

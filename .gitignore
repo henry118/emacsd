@@ -1,8 +1,8 @@
-ac-comphist.dat
-recentf
-auto-save-list
-elpa
-eshell
-bookmarks
-semanticdb
-url
+# Emacs writes caches, history and packages here, so ignore everything by default.
+/*
+!/.gitignore
+!/README.md
+!/early-init.el
+!/init.el
+!/lisp/
+*.elc
