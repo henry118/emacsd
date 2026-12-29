@@ -35,7 +35,7 @@ Emacs works without these tools; each one adds completion, navigation and error 
 
 | Language | Tool |
 | --- | --- |
-| C, C++ | `clangd` and a `compile_commands.json` file |
+| C, C++ | `clangd` and a `compile_commands.json` file, for example from `bear -- make` |
 | C, C++ without `compile_commands.json` | GNU Global: run `C-c i` once in the project |
 | Go | `go install golang.org/x/tools/gopls@latest` |
 | Rust | `rustup component add rust-analyzer rustfmt` |

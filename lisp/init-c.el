@@ -1,7 +1,6 @@
 ;;; init-c.el --- C and C++ -*- lexical-binding: t; -*-
 
 (use-package gtags-mode
-  :if (executable-find "global")
   :hook (after-init . gtags-mode)
   :bind (("C-c i" . gtags-mode-create)
          ("C-c u" . gtags-mode-update)))
