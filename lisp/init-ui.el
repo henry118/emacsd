@@ -27,6 +27,12 @@
                   (when (and (display-graphic-p) (frame-focus-state))
                     (my/sync-theme)))))
 
+;; The same font, size and line height as in my Ghostty configuration.
+(when (and (display-graphic-p)
+           (find-font (font-spec :family "DroidSansM Nerd Font Mono")))
+  (set-face-attribute 'default nil :family "DroidSansM Nerd Font Mono" :height 140)
+  (setq-default line-spacing 0.1))
+
 (xterm-mouse-mode)
 
 (setopt display-time-day-and-date t)
