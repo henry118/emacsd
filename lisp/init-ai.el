@@ -5,9 +5,6 @@
 
 (setopt ediff-window-setup-function #'ediff-setup-windows-plain)
 
-(use-package eat
-  :hook (eat-mode . (lambda () (display-line-numbers-mode -1))))
-
 (keymap-global-unset "M-i")
 
 ;; Not on ELPA or MELPA.  Read the changes before moving :rev forward.

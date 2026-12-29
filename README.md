@@ -84,6 +84,7 @@ These need the `claude` command, logged in.
 | `C-<tab>` | Fold or unfold a block |
 | `C-;` | Edit all matches of the word at point |
 | `C-'` | Magit status |
+| ``C-` `` | Show or hide a terminal, in the container if the file is there |
 | `C-x o` | Pick a window |
 | `C-x b` | Switch buffer or recent file |
 | `C-x u` | Visual undo |
@@ -101,5 +102,5 @@ These need the `claude` command, logged in.
 To edit many files at once: search with `M-s r`, press `C-c C-e` to export the results,
 `e` to edit them, `C-c C-c` to finish, and `C-x s` to save the files.
 
-In a terminal, `C-,`, `C-.`, `C-;`, `C-'` and `C-<tab>` need one that supports the Kitty keyboard
-protocol, such as Ghostty.
+In a terminal, `C-,`, `C-.`, `C-;`, `C-'`, ``C-` `` and `C-<tab>` need one that supports the
+Kitty keyboard protocol, such as Ghostty.
