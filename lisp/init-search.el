@@ -17,6 +17,12 @@
 (use-package marginalia
   :init (marginalia-mode))
 
+(defun my/search-project ()
+  "Search the project with ripgrep, or with grep where ripgrep is missing."
+  (interactive)
+  (call-interactively (if (executable-find "rg" 'remote) #'consult-ripgrep #'consult-grep)))
+(keymap-global-set "M-s r" #'my/search-project)
+
 (use-package consult
   :custom
   (xref-show-xrefs-function #'consult-xref)
@@ -24,8 +30,7 @@
   :bind (("C-x b" . consult-buffer)
          ("M-y" . consult-yank-pop)
          ("M-m" . consult-imenu)
-         ("M-s l" . consult-line)
-         ("M-s r" . consult-ripgrep)))
+         ("M-s l" . consult-line)))
 
 (use-package embark
   :bind (:map minibuffer-local-map

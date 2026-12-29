@@ -24,6 +24,10 @@
   (setq-default eglot-workspace-configuration
                 '(:basedpyright (:analysis (:typeCheckingMode "standard")))))
 
+;; Show documentation in a floating window in the corner, not in the echo area.
+(use-package eldoc-box
+  :hook (eglot-managed-mode . eldoc-box-hover-mode))
+
 (defun my/format-on-save ()
   "Format this buffer with its language server before each save."
   (add-hook 'before-save-hook

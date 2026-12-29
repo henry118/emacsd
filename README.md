@@ -46,6 +46,17 @@ Emacs works without these tools; each one adds completion, navigation and error 
 Highlighting for some languages needs a grammar. Emacs downloads and builds it when you
 first open such a file, which needs `git` and a C compiler.
 
+## Containers and remote hosts
+
+Press `C-c d` to pick a running Docker container and open a file or directory in it. Language
+servers, builds (`M-P`), `M-x shell` and Magit then run in the container, with the tools
+installed there. The path is an ordinary file name, so `C-x C-f` also works:
+
+```
+/docker:NAME:/path/to/file
+/ssh:HOST:/path/to/file
+```
+
 ## Claude
 
 These need the `claude` command, logged in.
@@ -68,6 +79,7 @@ These need the `claude` command, logged in.
 | `M-o` | Switch between C header and source |
 | `C-c i` / `C-c u` | Create / update the gtags database |
 | `M-/` | Complete at point |
+| `C-h .` | Full documentation of the symbol at point |
 | `C-<tab>` | Fold or unfold a block |
 | `C-;` | Edit all matches of the word at point |
 | `C-'` | Magit status |
@@ -75,10 +87,11 @@ These need the `claude` command, logged in.
 | `C-x b` | Switch buffer or recent file |
 | `C-x u` | Visual undo |
 | `M-y` | Pick from the kill ring |
-| `M-s l` / `M-s r` | Search this buffer / the project (needs `rg`) |
+| `M-s l` / `M-s r` | Search this buffer / the project (faster with `rg`) |
 | `C-x v ]` / `C-x v [` | Next / previous Git change in this file |
 | `C-x v n` | Undo the Git change at point |
 | `C-c <left>` | Undo a window layout change |
+| `C-c d` | Open a file in a running container |
 | `M-i i` | Claude Code menu: start, continue or stop a session |
 | `M-i m` | Mention the current file or selection in the Claude session |
 | `M-i a` | Ask Claude a quick question, about the selection if there is one |

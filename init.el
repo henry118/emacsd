@@ -16,6 +16,7 @@
 (require 'init-go)
 (require 'init-rust)
 (require 'init-ai)
+(require 'init-remote)
 
 ;; Last, so machine-local settings win.  Customize also saves here.
 (setq custom-file (locate-user-emacs-file "local.el"))
