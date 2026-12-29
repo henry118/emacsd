@@ -8,6 +8,30 @@
   ;; Private, so TRAMP need not ask before auto-saving files owned by root.
   (setopt tramp-auto-save-directory (locate-user-emacs-file "tramp-auto-save")))
 
+;; Docker leaves programs running in a container when Emacs quits.  So tag all that TRAMP
+;; starts there with an environment variable, and hang up everything with this tag.
+(defvar my/container-tag
+  (format "EMACS_SESSION=%d-%s" (emacs-pid) (format-time-string "%s" before-init-time)))
+
+(with-eval-after-load 'tramp
+  (require 'tramp-container)
+  (let ((login-args (cadr (assq 'tramp-login-args (cdr (assoc "docker" tramp-methods))))))
+    (push (list "-e" my/container-tag) (cdr login-args))))
+
+(defun my/container-hang-up ()
+  "Stop everything that this Emacs started in containers."
+  (when (featurep 'tramp)
+    (dolist (container (seq-uniq (mapcar #'tramp-file-name-host
+                                         (seq-filter (lambda (connection)
+                                                       (equal (tramp-file-name-method connection)
+                                                              "docker"))
+                                                     (tramp-list-connections)))))
+      (call-process "docker" nil 0 nil "exec" container "sh" "-c"
+                    (format "for p in /proc/[0-9]*; do
+                               grep -q %s $p/environ 2>/dev/null && kill -HUP ${p#/proc/}
+                             done" my/container-tag)))))
+(add-hook 'kill-emacs-hook #'my/container-hang-up)
+
 ;; Keep Docker's "What's next" advice out of build output.
 (setenv "DOCKER_CLI_HINTS" "false")
 
