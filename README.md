@@ -12,6 +12,8 @@ git clone https://github.com/henry118/emacsd.git ~/.emacs.d
 
 Then start Emacs. The first start installs the packages.
 
+The GUI reopens the files of your last session, except remote and container files.
+
 Emacs reads `~/.emacs` instead of this configuration if that file exists.
 
 ## Layout
@@ -77,6 +79,9 @@ These need the `claude` command, logged in.
 | `M-m` | Jump to a symbol in this file |
 | `M-p` / `M-P` | Recompile / compile |
 | `C-c l` | Run `golangci-lint` on the Go module |
+| `C-c r` | Rename a symbol in the whole project |
+| `C-c a` | Quick fix and other code actions |
+| `C-c e` | List the problems in this file |
 | `M-o` | Switch between C header and source |
 | `C-c i` / `C-c u` | Create / update the gtags database |
 | `M-/` | Complete at point |

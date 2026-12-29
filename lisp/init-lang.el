@@ -19,10 +19,17 @@
   (eglot-autoshutdown t)
   :hook (python-base-mode . eglot-ensure)
   :bind (:map eglot-mode-map
-              ("C-." . eglot-find-implementation))
+              ("C-." . eglot-find-implementation)
+              ("C-c r" . eglot-rename)
+              ("C-c a" . eglot-code-actions))
   :config
   (setq-default eglot-workspace-configuration
                 '(:basedpyright (:analysis (:typeCheckingMode "standard")))))
+
+(use-package flymake
+  :ensure nil
+  :bind (:map flymake-mode-map
+              ("C-c e" . consult-flymake)))
 
 ;; Show documentation in a floating window in the corner, not in the echo area.
 (use-package eldoc-box

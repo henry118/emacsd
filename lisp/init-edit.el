@@ -11,6 +11,14 @@
 (save-place-mode)
 (winner-mode)
 
+;; Reopen the last session's files in the GUI.  A terminal Emacs is mostly for quick edits.
+(when (display-graphic-p)
+  (setopt desktop-save t
+          desktop-load-locked-desktop 'check-pid
+          ;; A second Emacs neither loads nor saves the session.
+          desktop-not-loaded-hook '(desktop-save-mode-off))
+  (desktop-save-mode))
+
 (defun my/trim-whitespace ()
   "Delete trailing whitespace, except in Markdown, where it is a line break."
   (unless (derived-mode-p 'markdown-mode)
