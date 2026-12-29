@@ -76,6 +76,7 @@ These need the `claude` command, logged in.
 | `C-,` / `C-.` | Find references / implementations |
 | `M-m` | Jump to a symbol in this file |
 | `M-p` / `M-P` | Recompile / compile |
+| `C-c l` | Run `golangci-lint` on the Go module |
 | `M-o` | Switch between C header and source |
 | `C-c i` / `C-c u` | Create / update the gtags database |
 | `M-/` | Complete at point |

@@ -11,6 +11,18 @@
     (ignore-errors
       (eglot-code-action-organize-imports (point-min) (point-max)))))
 
+(defun my/go-lint ()
+  "Run golangci-lint on the whole Go module."
+  (interactive)
+  (let ((default-directory (or (locate-dominating-file default-directory "go.mod")
+                               default-directory))
+        (linter (or (executable-find "golangci-lint" 'remote)
+                    (user-error "golangci-lint is not installed"))))
+    ;; Unlike `compile', this keeps the build command for M-p.
+    (compilation-start (concat linter " run") nil (lambda (_mode) "*golangci-lint*"))))
+(with-eval-after-load 'go-ts-mode
+  (keymap-set go-ts-mode-map "C-c l" #'my/go-lint))
+
 (defun my/go-setup ()
   (setq-local tab-width 4
               compile-command "go generate && go build -v && go test -v && go vet")
