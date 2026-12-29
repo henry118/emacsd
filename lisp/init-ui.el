@@ -9,23 +9,26 @@
     (eq (terminal-parameter nil 'background-mode) 'dark)))
 
 (defun my/sync-theme ()
-  "Load the Modus theme that matches the system."
-  (let ((theme (if (my/dark-p) 'modus-vivendi 'modus-operandi)))
-    (unless (custom-theme-enabled-p theme)
-      (mapc #'disable-theme custom-enabled-themes)
-      (load-theme theme 'no-confirm))))
+  "Load the Catppuccin flavor that matches the system."
+  (let ((flavor (if (my/dark-p) 'mocha 'latte)))
+    (unless (and (custom-theme-enabled-p 'catppuccin)
+                 (eq catppuccin-flavor flavor))
+      (setq catppuccin-flavor flavor)
+      (load-theme 'catppuccin 'no-confirm))))
 
 ;; Ghostty and others support these, but Emacs only detects them in xterm itself.
 (setopt xterm-extra-capabilities '(reportBackground setSelection))
 
-(my/sync-theme)
-(add-hook 'tty-setup-hook #'my/sync-theme)
-;; This Emacs build has no event for a macOS appearance change, so check on focus.
-(when (eq system-type 'darwin)
-  (add-function :after after-focus-change-function
-                (lambda ()
-                  (when (and (display-graphic-p) (frame-focus-state))
-                    (my/sync-theme)))))
+(use-package catppuccin-theme
+  :config
+  (my/sync-theme)
+  (add-hook 'tty-setup-hook #'my/sync-theme)
+  ;; This Emacs build has no event for a macOS appearance change, so check on focus.
+  (when (eq system-type 'darwin)
+    (add-function :after after-focus-change-function
+                  (lambda ()
+                    (when (and (display-graphic-p) (frame-focus-state))
+                      (my/sync-theme))))))
 
 ;; The same font, size and line height as in my Ghostty configuration.
 (when (and (display-graphic-p)
