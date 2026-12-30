@@ -1,0 +1,49 @@
+# Working on this configuration
+
+Layout, keys and setup are in `README.md`. This file has the decisions and the traps.
+This repo is public: never mention work projects, internal names or machine details in it.
+
+## Goals
+
+- Emacs 31 or newer only, with no code for older versions.
+- macOS and Linux, in the GUI and in a terminal (Ghostty). No Windows.
+- Mainly for Go, C/C++ and Python, often inside a running Docker container.
+- Built-in features first. Add a package only when it is clearly better.
+- One small file per topic in `lisp/`. No third-party code in the repo.
+- Emacs must start without a network, an external tool or a font.
+
+## Rules
+
+- When the configuration starts using a new external tool, add it to `install-tools.sh` and
+  to the README. Emacs must still start without it.
+- When a key changes, update the table in the README. Check that Ghostty and macOS do not
+  already use the key.
+- `.gitignore` ignores everything by default. List each new top-level file there.
+
+## Decisions
+
+- Vertico, Consult and Corfu instead of Helm; Eglot instead of lsp-mode.
+- Dropped on purpose: org, LaTeX, Perl, Ruby, Lua, PHP, PlantUML, email and chat.
+- The documentation hint stays in the top right corner. At the cursor it was annoying.
+- `golangci-lint` runs only on request, not on save.
+- The theme and font match Ghostty: Catppuccin and DroidSansM Nerd Font Mono.
+- Claude sessions start in manual mode, and Claude cannot run Lisp in Emacs.
+- `claude-code-ide` is pinned to a commit. Read the changes before moving it forward.
+- `eat` is the terminal, because it needs no downloaded binary.
+
+## Testing
+
+- Never test in `~/.emacs.d`. Copy the files to a scratch folder and start
+  `Emacs --init-directory=FOLDER`. Batch mode with the real folder installs packages there.
+- Test in the GUI and in Ghostty. Send real keys; calling a command misses key conflicts.
+- Use a throwaway container, never one that is in use, and remove it afterwards.
+- The first start of a new copy is slow, because Emacs compiles the packages. Time the third.
+
+## Traps
+
+- Docker leaves programs running in a container when Emacs quits. `init-remote.el` tags and
+  stops them. Check for leftovers after changing it.
+- A container's `PATH` comes from its image. A login shell resets it.
+- `:custom` in `use-package` does not reach variables that are not user options, such as
+  `eglot-workspace-configuration`. Use `setq-default`.
+- `defvar` a package's variable before binding it with `let` if the package loads later.

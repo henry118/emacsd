@@ -2,7 +2,9 @@
 /*
 !/.gitignore
 !/README.md
+!/CLAUDE.md
 !/early-init.el
 !/init.el
+!/install-tools.sh
 !/lisp/
 *.elc

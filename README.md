@@ -12,6 +12,10 @@ git clone https://github.com/henry118/emacsd.git ~/.emacs.d
 
 Then start Emacs. The first start installs the packages.
 
+Run `~/.emacs.d/install-tools.sh` to install the language servers and other tools. It uses
+`go`, `rustup`, `cargo` and `uv`, and lists what you have to install by hand. The GUI uses the
+font DroidSansM Nerd Font Mono if it is installed.
+
 The GUI reopens the files of your last session, except remote and container files.
 
 Emacs reads `~/.emacs` instead of this configuration if that file exists.
@@ -23,6 +27,7 @@ Emacs reads `~/.emacs` instead of this configuration if that file exists.
 | `early-init.el` | Frame settings, before the first window opens |
 | `init.el` | Loads the files in `lisp/` |
 | `lisp/init-*.el` | One file per topic |
+| `install-tools.sh` | Installs the external tools |
 | `local.el` | Settings for this machine only; not tracked by git |
 
 If a new package fails to install after an update, run `M-x package-refresh-contents` and
@@ -33,17 +38,18 @@ are protected only by HTTPS.
 
 ## Languages
 
-Emacs works without these tools; each one adds completion, navigation and error checks.
+Emacs works without these tools; each one adds completion, navigation or error checks.
+`install-tools.sh` installs all of them except `clangd` and GNU Global.
 
 | Language | Tool |
 | --- | --- |
 | C, C++ | `clangd` and a `compile_commands.json` file, for example from `bear -- make` |
 | C, C++ without `compile_commands.json` | GNU Global: run `C-c i` once in the project |
-| Go | `go install golang.org/x/tools/gopls@latest` |
-| Rust | `rustup component add rust-analyzer rustfmt` |
-| Python | `uv tool install basedpyright` |
-| Shell | `uv tool install shellcheck-py` (error checks only) |
-| YAML | `uv tool install yamllint` (error checks only) |
+| Go | `gopls`, `golangci-lint` |
+| Rust | `rust-analyzer`, `rustfmt` |
+| Python | `basedpyright` |
+| Shell | `shellcheck` (error checks only) |
+| YAML | `yamllint` (error checks only) |
 
 Highlighting for some languages needs a grammar. Emacs downloads and builds it when you
 first open such a file, which needs `git` and a C compiler.
@@ -58,6 +64,14 @@ installed there. The path is an ordinary file name, so `C-x C-f` also works:
 /docker:NAME:/path/to/file
 /ssh:HOST:/path/to/file
 ```
+
+## Markdown preview
+
+It needs `comrak`, which `install-tools.sh` installs.
+
+- `C-c C-c p` opens the page in the browser, with Mermaid diagrams. A page with a diagram
+  loads the Mermaid script from the internet.
+- `C-c C-c l` shows a plain preview beside the text and updates it on each save.
 
 ## Claude
 
