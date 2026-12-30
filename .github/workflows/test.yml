@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Install a C compiler, to build the Go grammar
+        run: apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
       # Installing the packages gives warnings from the packages themselves.
       - name: First start, installs the packages
         run: emacs --fg-daemon --init-directory="$PWD" --eval '(kill-emacs)'
