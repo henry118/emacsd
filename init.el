@@ -12,6 +12,7 @@
 (require 'init-search)
 (require 'init-git)
 (require 'init-lang)
+(require 'init-markdown)
 (require 'init-c)
 (require 'init-go)
 (require 'init-rust)

@@ -61,10 +61,6 @@ Use relaxed rules unless the project has its own."
     (flymake-mode)))
 (add-hook 'yaml-ts-mode-hook #'my/lint-yaml)
 
-(use-package markdown-mode
-  :custom
-  (markdown-fontify-code-blocks-natively t))
-
 (use-package mermaid-mode)
 (use-package protobuf-mode)
 
