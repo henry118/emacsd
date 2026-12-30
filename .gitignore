@@ -1,6 +1,7 @@
 # Emacs writes caches, history and packages here, so ignore everything by default.
 /*
 !/.gitignore
+!/.github/
 !/README.md
 !/CLAUDE.md
 !/early-init.el

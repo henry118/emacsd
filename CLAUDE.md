@@ -35,7 +35,13 @@ This repo is public: never mention work projects, internal names or machine deta
 
 - Never test in `~/.emacs.d`. Copy the files to a scratch folder and start
   `Emacs --init-directory=FOLDER`. Batch mode with the real folder installs packages there.
-- Test in the GUI and in Ghostty. Send real keys; calling a command misses key conflicts.
+- `.github/check.el` checks startup and compiles the files. `.github/tests.el` tests our own
+  functions. GitHub runs both on Linux for pull requests and for `main`. Run them on a scratch
+  copy before a push; their headers say how.
+- Add a test when one of our functions could lose data or fail without a message. Break the
+  function once to see the test fail.
+- They do not cover keys, windows or containers. Test those in the GUI and in Ghostty. Send
+  real keys; calling a command misses key conflicts.
 - Use a throwaway container, never one that is in use, and remove it afterwards.
 - The first start of a new copy is slow, because Emacs compiles the packages. Time the third.
 

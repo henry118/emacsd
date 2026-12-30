@@ -1,0 +1,31 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emacs:
+    runs-on: ubuntu-latest
+    container: silex/emacs:31.1-ci
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Installing the packages gives warnings from the packages themselves.
+      - name: First start, installs the packages
+        run: emacs --fg-daemon --init-directory="$PWD" --eval '(kill-emacs)'
+      - name: Second start, must be clean
+        run: emacs --fg-daemon --init-directory="$PWD" -l .github/check.el
+      - name: Behaviour tests
+        run: emacs --fg-daemon --init-directory="$PWD" -l .github/tests.el
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck install-tools.sh

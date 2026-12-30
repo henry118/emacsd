@@ -1,0 +1,124 @@
+;;; tests.el --- Behaviour tests -*- lexical-binding: t; -*-
+
+;; Run it after the configuration:
+;; emacs --fg-daemon --init-directory=DIR -l DIR/.github/tests.el
+
+(require 'ert)
+(require 'ert-x)
+
+(defun test-program (name script)
+  "Create an executable NAME that runs the shell SCRIPT, and return its directory."
+  (let* ((dir (make-temp-file "bin" 'dir))
+         (file (expand-file-name name dir)))
+    (write-region (concat "#!/bin/sh\n" script "\n") nil file nil 'quiet)
+    (set-file-modes file #o755)
+    dir))
+
+(defun test-wait (condition)
+  "Wait up to 10 seconds until the function CONDITION returns non-nil."
+  (with-timeout (10 (ert-fail "Timed out"))
+    (while (not (funcall condition))
+      (accept-process-output nil 0.1))))
+
+(defun test-contents (file)
+  "Return the contents of FILE on disk."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (buffer-string)))
+
+(ert-deftest trims-spaces-except-in-markdown ()
+  (dolist (case '((".el" . "x\n") (".md" . "x  \n")))
+    (ert-with-temp-file file
+      :suffix (car case)
+      (with-current-buffer (find-file-noselect file)
+        (insert "x  \n")
+        (save-buffer)
+        (kill-buffer))
+      (should (equal (test-contents file) (cdr case))))))
+
+(ert-deftest claude-rewrite-waits-for-approval ()
+  (ert-with-temp-file file
+    :suffix ".txt"
+    :text "one\ntwo\nthree\n"
+    (let ((exec-path (cons (test-program "claude" "cat > /dev/null; echo changed") exec-path)))
+      (with-current-buffer (find-file-noselect file)
+        (goto-char (point-min))
+        (forward-line)
+        (my/claude-rewrite "change it" (point) (point))
+        (test-wait (lambda () (get-buffer "*Claude rewrite*")))
+        (should (equal (buffer-string) "one\ntwo\nthree\n"))
+        (with-current-buffer "*Claude rewrite*"
+          (diff-apply-buffer))
+        (should (equal (buffer-string) "one\nchanged\nthree\n"))))))
+
+(ert-deftest markdown-preview-keeps-html-file ()
+  (ert-with-temp-directory dir
+    (let ((exec-path (cons (test-program "comrak" "echo '<p>preview</p>'; cat") exec-path))
+          (html (expand-file-name "README.html" dir)))
+      (write-region "mine" nil html)
+      (with-current-buffer (find-file-noselect (expand-file-name "README.md" dir))
+        (insert "text\n")
+        (save-buffer)
+        (markdown-live-preview-mode)
+        (with-current-buffer (window-buffer)
+          (should (derived-mode-p 'eww-mode))
+          (should (string-match-p "preview" (buffer-string)))
+          (my/markdown-live-preview-quit)))
+      (should (equal (test-contents html) "mine")))))
+
+(ert-deftest c-uses-gtags-only-without-compile-commands ()
+  (dolist (case '((() . t)
+                  (("GTAGS") . nil)
+                  (("GTAGS" "compile_commands.json") . t)))
+    (ert-with-temp-directory dir
+      (let ((default-directory dir)
+            clangd)
+        (dolist (file (car case))
+          (write-region "" nil file))
+        (cl-letf (((symbol-function 'eglot-ensure) (lambda () (setq clangd t))))
+          (my/c-setup))
+        (should (eq clangd (cdr case)))))))
+
+(ert-deftest search-falls-back-to-grep ()
+  (cl-letf (((symbol-function 'consult-ripgrep) (lambda () (interactive) 'rg))
+            ((symbol-function 'consult-grep) (lambda () (interactive) 'grep)))
+    (let ((exec-path (list (test-program "rg" ""))))
+      (should (eq (my/search-project) 'rg)))
+    (let ((exec-path nil))
+      (should (eq (my/search-project) 'grep)))))
+
+(ert-deftest yamllint-prefers-project-rules ()
+  (ert-with-temp-directory dir
+    (let ((exec-path (list (test-program "yamllint" ""))))
+      (cl-letf (((symbol-function 'flymake-mode) #'ignore))
+        (with-temp-buffer
+          (setq default-directory dir)
+          (my/lint-yaml)
+          (should (bound-and-true-p yaml-ts-mode-yamllint-options)))
+        (write-region "" nil (expand-file-name ".yamllint" dir))
+        (with-temp-buffer
+          (setq default-directory dir)
+          (my/lint-yaml)
+          (should-not (bound-and-true-p yaml-ts-mode-yamllint-options)))))))
+
+(ert-deftest terminal-toggles-and-keeps-its-shell ()
+  (ert-with-temp-directory dir
+    (let ((default-directory dir)
+          (process-environment (cons "ESHELL=/bin/sh" process-environment)))
+      (with-temp-buffer
+        (setq default-directory dir)
+        (switch-to-buffer (current-buffer))
+        (my/terminal)
+        (let* ((terminal (window-buffer))
+               (shell (get-buffer-process terminal)))
+          (should (process-live-p shell))
+          (my/terminal)
+          (should-not (get-buffer-window terminal))
+          (should (process-live-p shell))
+          (my/terminal)
+          (should (eq (window-buffer) terminal))
+          (should (eq (get-buffer-process terminal) shell))
+          (my/terminal)
+          (kill-buffer terminal))))))
+
+(kill-emacs (if (zerop (ert-stats-completed-unexpected (ert-run-tests-batch))) 0 1))
