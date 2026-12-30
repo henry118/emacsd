@@ -12,6 +12,20 @@ This repo is public: never mention work projects, internal names or machine deta
 - One small file per topic in `lisp/`. No third-party code in the repo.
 - Emacs must start without a network, an external tool or a font.
 
+## Process
+
+For each new feature or bug fix:
+
+1. If the change is visible on screen or changes a key, propose it first and agree on it with the
+   user. Show a drawing or an example. Write no code before that.
+2. After the code change, ask separate agents to review it. Fix what they find and ask again,
+   until no important issue is left.
+3. Run the tests, for both function and speed (see Testing), and try the change with real keys.
+   Fix every regression and slow action, then go back to step 2.
+4. Add tests for the change, and make sure the GitHub workflow runs them. Run the workflow's
+   steps in its own container image before the push. If a test cannot run on GitHub, say why.
+5. Only then report the task as complete: what changed, what was tested and what was not.
+
 ## Rules
 
 - When the configuration starts using a new external tool, add it to `install-tools.sh` and
