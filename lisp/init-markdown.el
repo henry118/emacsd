@@ -35,12 +35,39 @@ For README.md, the default would overwrite and later delete README.html."
   (expand-file-name (concat (md5 (or buffer-file-name (buffer-name))) ".html")
                     temporary-file-directory))
 
+(defun my/markdown-live-preview-quit ()
+  "Stop the live preview shown in this buffer."
+  (interactive)
+  (with-current-buffer markdown-live-preview-source-buffer
+    (markdown-live-preview-mode -1)))
+
+(defun my/markdown-live-preview-window (file)
+  "Show FILE in EWW, in a window that closes together with the preview."
+  (let ((buffer (markdown-live-preview-window-eww file)))
+    (with-current-buffer buffer
+      (use-local-map (define-keymap :parent eww-mode-map
+                       "q" #'my/markdown-live-preview-quit))
+      (add-hook 'kill-buffer-hook
+                (lambda ()
+                  (when-let* ((window (get-buffer-window buffer))
+                              ((window-deletable-p window)))
+                    (delete-window window)))
+                nil 'local))
+    buffer))
+
+(defun my/markdown-live-preview-select ()
+  "Move to the live preview when it opens."
+  (when markdown-live-preview-mode
+    (select-window (get-buffer-window markdown-live-preview-buffer))))
+
 (use-package markdown-mode
+  :hook (markdown-live-preview-mode . my/markdown-live-preview-select)
   :custom
   (markdown-fontify-code-blocks-natively t)
   (markdown-command '("comrak" "--gfm" "--syntax-highlighting" "none"))
   (markdown-xhtml-header-content my/markdown-page-header)
   (markdown-split-window-direction 'right)
+  (markdown-live-preview-window-function #'my/markdown-live-preview-window)
   :config
   (advice-add 'markdown-live-preview-get-filename :override #'my/markdown-live-preview-file))
 

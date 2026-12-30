@@ -72,6 +72,7 @@ It needs `comrak`, which `install-tools.sh` installs.
 - `C-c C-c p` opens the page in the browser, with Mermaid diagrams. A page with a diagram
   loads the Mermaid script from the internet.
 - `C-c C-c l` shows a plain preview beside the text and updates it on each save.
+  Press `q` in the preview to close it.
 
 ## Claude
 
