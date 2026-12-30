@@ -4,6 +4,7 @@
 (recentf-mode)
 
 (use-package vertico
+  :custom (vertico-count 20)
   :init (vertico-mode)
   :bind (:map vertico-map
               ("RET" . vertico-directory-enter)
