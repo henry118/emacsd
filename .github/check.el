@@ -19,7 +19,7 @@
   ;; With all packages loaded, the compiler knows every function that the files may call.
   (dolist (feature (append package-activated-list
                            '(desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
-                             project tramp-container)))
+                             project tab-line tramp-container)))
     (require feature nil 'noerror))
   (setq broken (seq-remove #'byte-compile-file files))
   (when broken

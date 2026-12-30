@@ -106,6 +106,7 @@ These need the `claude` command, logged in.
 | `C-'` | Magit status |
 | ``C-` `` | Show or hide a terminal, in the container if the file is there |
 | `C-x o` | Pick a window |
+| `C-x <left>` / `C-x <right>` | Previous / next file tab |
 | `C-x b` | Switch buffer or recent file |
 | `C-x u` | Visual undo |
 | `M-y` | Pick from the kill ring |

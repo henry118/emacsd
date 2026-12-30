@@ -8,6 +8,7 @@
 (require 'init-packages)
 (require 'init-env)
 (require 'init-ui)
+(require 'init-tabs)
 (require 'init-edit)
 (require 'init-search)
 (require 'init-git)

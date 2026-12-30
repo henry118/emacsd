@@ -47,7 +47,8 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
 (defun my/eglot-request (request server method &rest args)
   "Call REQUEST, but do not let a slow answer to METHOD block Emacs."
   (when (and (memq method '( :textDocument/codeAction :textDocument/declaration
-                             :textDocument/definition :textDocument/implementation
+                             :textDocument/definition :textDocument/documentSymbol
+                             :textDocument/implementation
                              :textDocument/references :textDocument/rename
                              :textDocument/typeDefinition))
              (my/eglot-loading-p server))
@@ -67,7 +68,14 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
               ("C-c e" . consult-flymake)))
 
 ;; Show documentation in a floating window in the corner, not in the echo area.
+(defun my/hint-position (width height)
+  "Put a hint of WIDTH and HEIGHT in the corner, below the tabs and header."
+  (cons (car (eldoc-box--default-upper-corner-position-function width height))
+        (+ (window-tab-line-height) (window-header-line-height) (if (display-graphic-p) 8 1))))
+
 (use-package eldoc-box
+  :config
+  (setq eldoc-box-position-function #'my/hint-position)
   :hook (eglot-managed-mode . eldoc-box-hover-mode))
 
 (defun my/format-on-save ()
