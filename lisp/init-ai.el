@@ -74,7 +74,7 @@ Show the result as a patch.  Nothing changes until you apply it."
     (user-error "This buffer has no file"))
   (let* ((file buffer-file-name)
          (beg (save-excursion (goto-char beg) (pos-bol)))
-         (end (save-excursion (goto-char end) (if (bolp) (point) (pos-eol))))
+         (end (save-excursion (goto-char end) (if (and (bolp) (> end beg)) end (pos-eol))))
          (before (buffer-substring-no-properties (point-min) beg))
          (code (buffer-substring-no-properties beg end))
          (after (buffer-substring-no-properties end (point-max))))
