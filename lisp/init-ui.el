@@ -14,7 +14,12 @@
     (unless (and (custom-theme-enabled-p 'catppuccin)
                  (eq catppuccin-flavor flavor))
       (setq catppuccin-flavor flavor)
-      (load-theme 'catppuccin 'no-confirm))))
+      (load-theme 'catppuccin 'no-confirm)
+      ;; The theme's own colors make the selected line in the minibuffer hard to see.
+      (custom-theme-set-faces
+       'catppuccin
+       `(vertico-current ((t (:background ,(catppuccin-color 'surface1) :extend t))))
+       `(marginalia-documentation ((t (:foreground ,(catppuccin-color 'subtext0)))))))))
 
 ;; Ghostty and others support these, but Emacs only detects them in xterm itself.
 (setopt xterm-extra-capabilities '(reportBackground setSelection))
