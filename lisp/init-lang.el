@@ -26,6 +26,41 @@
   (setq-default eglot-workspace-configuration
                 '(:basedpyright (:analysis (:typeCheckingMode "standard")))))
 
+;; Eglot watches each directory of a project.  With thousands of them, Emacs freezes and runs
+;; out of file descriptors.  Without watches, the server misses changes made outside Emacs.
+(with-eval-after-load 'eglot
+  (cl-defmethod eglot-register-capability :around
+    (server (_method (eql workspace/didChangeWatchedFiles)) _id &rest _)
+    (let ((files (project-files (eglot--project server))))
+      (if (length> (delete-dups (mapcar #'file-name-directory files)) 500)
+          (message "Large project: run M-x eglot-reconnect after changing files outside Emacs")
+        (cl-call-next-method)))))
+
+(defun my/eglot-loading-p (server)
+  "Return non-nil while SERVER is gopls and loads the project.
+This takes a minute for a large one, and gopls answers nothing meanwhile."
+  (seq-some (pcase-lambda (`(,_ ,_ ,title ,_ ,percentage))
+              (and (equal title "Setting up workspace")
+                   (not (eql percentage 100))))
+            (hash-table-values (eglot--progress-reporters server))))
+
+(defun my/eglot-request (request server method &rest args)
+  "Call REQUEST, but do not let a slow answer to METHOD block Emacs."
+  (when (and (memq method '( :textDocument/codeAction :textDocument/declaration
+                             :textDocument/definition :textDocument/implementation
+                             :textDocument/references :textDocument/rename
+                             :textDocument/typeDefinition))
+             (my/eglot-loading-p server))
+    (user-error "The language server is still loading this project; try again in a moment"))
+  (let ((result (apply request server method args)))
+    ;; Eglot needs about two milliseconds for each reference.
+    (if (and (eq method :textDocument/references)
+             (length> result 1000)
+             (y-or-n-p (format "%d references.  Show only the first 1000? " (length result))))
+        (seq-take result 1000)
+      result)))
+(advice-add 'eglot--request :around #'my/eglot-request)
+
 (use-package flymake
   :ensure nil
   :bind (:map flymake-mode-map
@@ -40,7 +75,9 @@
   (add-hook 'before-save-hook
             (lambda ()
               (when (eglot-managed-p)
-                (eglot-format-buffer)))
+                (if (my/eglot-loading-p (eglot-current-server))
+                    (message "Not formatted: the language server is still loading")
+                  (eglot-format-buffer))))
             nil 'local))
 
 (defun my/lint-shell ()

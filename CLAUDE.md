@@ -49,6 +49,10 @@ This repo is public: never mention work projects, internal names or machine deta
 
 - Docker leaves programs running in a container when Emacs quits. `init-remote.el` tags and
   stops them. Check for leftovers after changing it.
+- Eglot watches every directory of a project, which froze Emacs for 20 seconds in the Kubernetes
+  repo. `init-lang.el` skips this above 500 directories. Test speed on a repo of that size.
+- `gopls` answers nothing while it loads a project, a minute or more there. A blocking request,
+  even the formatting on save, froze Emacs. See `my/eglot-request`.
 - A container's `PATH` comes from its image. A login shell resets it.
 - `:custom` in `use-package` does not reach variables that are not user options, such as
   `eglot-workspace-configuration`. Use `setq-default`.
