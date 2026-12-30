@@ -17,6 +17,8 @@
   :ensure nil
   :custom
   (eglot-autoshutdown t)
+  ;; Tell the server to stop working on a request after C-g.
+  (eglot-advertise-cancellation t)
   :hook (python-base-mode . eglot-ensure)
   :bind (:map eglot-mode-map
               ("C-." . eglot-find-implementation)
@@ -47,13 +49,13 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
 (defun my/eglot-request (request server method &rest args)
   "Call REQUEST, but do not let a slow answer to METHOD block Emacs."
   (when (and (memq method '( :textDocument/codeAction :textDocument/declaration
-                             :textDocument/definition :textDocument/documentSymbol
-                             :textDocument/implementation
+                             :textDocument/definition :textDocument/implementation
                              :textDocument/references :textDocument/rename
                              :textDocument/typeDefinition))
              (my/eglot-loading-p server))
     (user-error "The language server is still loading this project; try again in a moment"))
-  (let ((result (apply request server method args)))
+  (let ((result (with-delayed-message (1 "Waiting for the language server; C-g stops it")
+                  (apply request server method args))))
     ;; Eglot needs about two milliseconds for each reference.
     (if (and (eq method :textDocument/references)
              (length> result 1000)
@@ -61,6 +63,12 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
         (seq-take result 1000)
       result)))
 (advice-add 'eglot--request :around #'my/eglot-request)
+
+;; When the server is too busy to answer, Eglot signals an error and the file stays open.
+(define-advice eglot--request (:around (request server method &rest args) shutdown)
+  (if (eq method :shutdown)
+      (ignore-errors (apply request server method args))
+    (apply request server method args)))
 
 (use-package flymake
   :ensure nil

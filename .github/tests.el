@@ -106,6 +106,33 @@
       (should-error (my/eglot-request request nil :textDocument/references) :type 'user-error)
       (should (my/eglot-request request nil :textDocument/completion)))))
 
+;; This server starts, and then answers nothing, like gopls while it loads a large project.
+(ert-deftest go-works-while-language-server-is-busy ()
+  (require 'eglot)
+  (ert-with-temp-directory dir
+    (let* ((reply (concat "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":"
+                          "{\"documentSymbolProvider\":true}}}"))
+           (script (format "printf 'Content-Length: %d\\r\\n\\r\\n%%s' '%s'\ncat >/dev/null"
+                           (length reply) reply))
+           (exec-path (cons (test-program "gopls" script) exec-path))
+           (eglot-autoreconnect nil)
+           (jsonrpc--request-id 0)
+           (default-directory dir)
+           (project-find-functions (list (lambda (_) (cons 'transient dir))))
+           one two)
+      (dolist (name '("one" "two"))
+        (write-region (format "package p\n\nfunc %s() {}\n" name) nil (concat name ".go")))
+      (with-timeout (10 (ert-fail "Blocked by the language server"))
+        (setq one (find-file "one.go"))
+        (run-hooks 'post-command-hook)
+        (test-wait #'eglot-managed-p)
+        (setq two (find-file "two.go"))
+        (should (eglot-managed-p))
+        (should (string-match-p "two" (format "%s" (consult-imenu--items))))
+        (kill-buffer one)
+        (kill-buffer two)
+        (should-not (buffer-live-p two))))))
+
 (ert-deftest search-falls-back-to-grep ()
   (cl-letf (((symbol-function 'consult-ripgrep) (lambda () (interactive) 'rg))
             ((symbol-function 'consult-grep) (lambda () (interactive) 'grep)))

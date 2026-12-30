@@ -40,7 +40,10 @@ This repo is public: never mention work projects, internal names or machine deta
   copy before a push; their headers say how.
 - Add a test when one of our functions could lose data or fail without a message. Break the
   function once to see the test fail.
-- They do not cover keys, windows or containers. Test those in the GUI and in Ghostty. Send
+- `.github/perf.el` types common actions in a copy of the Kubernetes repo and fails if Emacs
+  ignores the keyboard for too long. Run it after a change that could make Emacs wait, and add
+  new actions to its list. GitHub does not run it, because it needs `gopls` and that repo.
+- The tests do not cover keys, windows or containers. Test those in the GUI and in Ghostty. Send
   real keys; calling a command misses key conflicts.
 - Use a throwaway container, never one that is in use, and remove it afterwards.
 - The first start of a new copy is slow, because Emacs compiles the packages. Time the third.

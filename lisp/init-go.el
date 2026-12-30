@@ -25,7 +25,9 @@
 
 (defun my/go-setup ()
   (setq-local tab-width 4
-              compile-command "go generate && go build -v && go test -v && go vet")
+              compile-command "go generate && go build -v && go test -v && go vet"
+              ;; List symbols from the syntax tree; gopls answers only once the project is loaded.
+              eglot-stay-out-of '(imenu))
   (eglot-ensure)
   (my/format-on-save)
   (add-hook 'before-save-hook #'my/go-organize-imports nil 'local))

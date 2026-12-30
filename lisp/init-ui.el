@@ -172,7 +172,7 @@ Cut a long path on the left."
                             position))))
 
 ;; The header line shows the function, so the mode line need not.
-;; Without the second option, opening a file froze Emacs until gopls had loaded the project.
+;; Without the second option, opening a file waits for the language server.
 (setopt which-func-format nil
         which-func-non-auto-modes '(prog-mode text-mode conf-mode))
 (which-function-mode)

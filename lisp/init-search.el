@@ -8,7 +8,9 @@
   :init (vertico-mode)
   :bind (:map vertico-map
               ("RET" . vertico-directory-enter)
-              ("DEL" . vertico-directory-delete-char)))
+              ("DEL" . vertico-directory-delete-char)
+              ("<next>" . vertico-scroll-up)
+              ("<prior>" . vertico-scroll-down)))
 
 (use-package orderless
   :custom

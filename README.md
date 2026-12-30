@@ -92,6 +92,7 @@ These need the `claude` command, logged in.
 | `M-.` / `M-,` | Go to definition / back |
 | `C-,` / `C-.` | Find references / implementations |
 | `M-m` | Jump to a symbol in this file |
+| `Page Up` / `Page Down` | Scroll the minibuffer list; `M-p` / `M-n` for earlier inputs |
 | `M-p` / `M-P` | Recompile / compile |
 | `C-c l` | Run `golangci-lint` on the Go module |
 | `C-c r` | Rename a symbol in the whole project |
