@@ -118,6 +118,24 @@
         (should (equal (buffer-string) "# One\n\n# Two new\n"))
         (set-buffer-modified-p nil)))))
 
+(ert-deftest markdown-preview-finds-local-files ()
+  (ert-with-temp-directory dir
+    (let ((exec-path (cons (test-program "comrak" "cat") exec-path)))
+      (with-temp-buffer
+        (setq default-directory (file-name-as-directory (expand-file-name "my dir" dir)))
+        (make-directory default-directory)
+        (insert "<img src=\"a%20b.png\"> <a href=\"../c.md\"> <a href=\"#part\"> "
+                "<img src=\"https://x.org/d.png\"> <a href=\"mailto:e@x.org\">")
+        (markdown-mode)
+        (with-current-buffer (markdown-standalone)
+          (should (string-search "\"a%20b.png\"" (buffer-string))))
+        (cl-letf (((symbol-function 'browse-url-of-buffer) #'set-buffer))
+          (markdown-preview)
+          (dolist (link (list (format "\"file://%smy%%20dir/a%%20b.png\"" dir)
+                              (format "\"file://%sc.md\"" dir)
+                              "\"#part\"" "\"https://x.org/d.png\"" "\"mailto:e@x.org\""))
+            (should (string-search link (buffer-string)))))))))
+
 (ert-deftest markdown-preview-keeps-html-file ()
   (ert-with-temp-directory dir
     (let ((exec-path (cons (test-program "comrak" "echo '<p>preview</p>'; cat") exec-path))
@@ -160,6 +178,13 @@
         (eglot-register-capability nil 'workspace/didChangeWatchedFiles "id"
                                    :watchers [(:globPattern "**/*.go")]))
       (should (eq watched (cdr case))))))
+
+(ert-deftest does-not-list-files-without-a-project ()
+  (require 'eglot)
+  (cl-letf (((symbol-function 'project-files) (lambda (&rest _) (ert-fail "Lists all files")))
+            ((symbol-function 'eglot--project) (lambda (_) '(transient . "/"))))
+    (eglot-register-capability nil 'workspace/didChangeWatchedFiles "id"
+                               :watchers [(:globPattern "**/*.go")])))
 
 (ert-deftest language-server-does-not-block ()
   (require 'eglot)

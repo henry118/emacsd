@@ -32,12 +32,14 @@
 
 ;; Eglot watches each directory of a project.  With thousands of them, Emacs freezes and runs
 ;; out of file descriptors.  Without watches, the server misses changes made outside Emacs.
+;; For a file without a project, even the list of files is slow: it has the whole directory tree.
 (with-eval-after-load 'eglot
   (cl-defmethod eglot-register-capability :around
     (server (_method (eql workspace/didChangeWatchedFiles)) _id &rest _)
-    (let ((files (project-files (eglot--project server))))
-      (if (length> (delete-dups (mapcar #'file-name-directory files)) 500)
-          (message "Large project: run M-x eglot-reconnect after changing files outside Emacs")
+    (let ((project (eglot--project server)))
+      (if (or (eq (car-safe project) 'transient)
+              (length> (delete-dups (mapcar #'file-name-directory (project-files project))) 500))
+          (message "Run M-x eglot-reconnect after changing files of this project outside Emacs")
         (cl-call-next-method)))))
 
 (defun my/eglot-loading-p (server)

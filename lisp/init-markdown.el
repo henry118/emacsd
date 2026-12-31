@@ -70,6 +70,24 @@ For README.md, the default would overwrite and later delete README.html."
   (markdown-live-preview-window-function #'my/markdown-live-preview-window)
   :config
   (advice-add 'markdown-live-preview-get-filename :override #'my/markdown-live-preview-file)
+  ;; A preview is a temporary file in another directory, where relative links find nothing.  An
+  ;; exported page must keep them.
+  (define-advice markdown-preview (:around (preview &rest args) mark)
+    (let ((markdown-live-preview-currently-exporting t))
+      (apply preview args)))
+  (define-advice markdown-standalone (:filter-return (page) absolute-links)
+    (when (and markdown-live-preview-currently-exporting
+               (not (file-remote-p default-directory)))
+      (let ((dir (url-hexify-string (expand-file-name default-directory)
+                                    url-path-allowed-chars)))
+        (with-current-buffer page
+          (save-excursion
+            (goto-char (point-min))
+            (while (re-search-forward "\\(?:src\\|href\\)=\"\\([^\"#][^\"]*\\)\"" nil t)
+              (let ((link (match-string 1)))
+                (unless (string-match-p "\\`\\(?:[[:alpha:]][[:alnum:]+.-]*:\\|//\\)" link)
+                  (replace-match (concat "file://" (expand-file-name link dir)) t t nil 1))))))))
+    page)
   ;; For a modified buffer, it replaces the whole file with the visible part.
   (define-advice markdown-export (:around (export &rest args) keep-source)
     (let ((modified (buffer-modified-p)))

@@ -32,6 +32,8 @@ In Markdown it is a line break, and in a patch or a table it is data."
 (add-hook 'before-save-hook #'my/trim-whitespace)
 
 (add-hook 'prog-mode-hook #'hs-minor-mode)
+(keymap-set prog-mode-map "C-c f" #'hs-toggle-hiding)
+;; Ghostty takes this one to switch its tabs.
 (keymap-set prog-mode-map "C-<tab>" #'hs-toggle-hiding)
 
 ;; On macOS these move to the ends of the buffer by default.

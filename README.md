@@ -71,6 +71,8 @@ It needs `comrak`, which `install-tools.sh` installs.
 
 - `C-c C-c p` opens the page in the browser, with Mermaid diagrams. A page with a diagram
   loads the Mermaid script from the internet.
+- Both previews show local images written as `![text](file)`, except for a file in a container or
+  on a remote host.
 - `C-c C-c l` shows a plain preview beside the text and updates it on each save.
   Press `q` in the preview to close it.
 
@@ -104,12 +106,12 @@ These need the `claude` command, logged in.
 | `C-c i` / `C-c u` | Create / update the gtags database |
 | `M-/` | Complete at point |
 | `C-h .` | Full documentation of the symbol at point |
-| `C-<tab>` | Fold or unfold a block |
+| `C-c f` | Fold or unfold a block (in the GUI also `C-<tab>`) |
 | `C-;` | Edit all matches of the word at point |
 | `C-'` | Magit status |
 | ``C-` `` | Show or hide a terminal, in the container if the file is there |
 | `C-x o` | Pick a window |
-| `C-x <left>` / `C-x <right>` | Previous / next buffer of this window |
+| `C-x <left>` / `C-x <right>` | Previous / next file tab |
 | `C-x b` | Switch buffer or recent file |
 | `C-x u` | Visual undo |
 | `M-y` | Pick from the kill ring |
@@ -126,5 +128,5 @@ These need the `claude` command, logged in.
 To edit many files at once: search with `M-s r`, press `C-c C-e` to export the results,
 `e` to edit them, `C-c C-c` to finish, and `C-x s` to save the files.
 
-In a terminal, `C-,`, `C-.`, `C-;`, `C-'`, ``C-` `` and `C-<tab>` need one that supports the
-Kitty keyboard protocol, such as Ghostty.
+In a terminal, `C-,`, `C-.`, `C-;`, `C-'` and ``C-` `` need one that supports the Kitty
+keyboard protocol, such as Ghostty.

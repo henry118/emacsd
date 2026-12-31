@@ -25,6 +25,11 @@
 (add-hook 'find-file-hook #'tab-line-mode)
 (add-hook 'after-set-visited-file-name-hook #'tab-line-mode)
 
+;; Where there are no tabs, these keys go through all buffers of the window.
+(with-eval-after-load 'tab-line
+  (keymap-set tab-line-mode-map "C-x <left>" #'tab-line-switch-to-prev-tab)
+  (keymap-set tab-line-mode-map "C-x <right>" #'tab-line-switch-to-next-tab))
+
 ;; A change of the major mode removes the tabs and the header line.
 (put 'my/file-path 'permanent-local t)
 (add-hook 'after-change-major-mode-hook
