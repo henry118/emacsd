@@ -6,10 +6,9 @@
 
 (defun my/go-organize-imports ()
   "Add missing imports and remove unused ones."
-  (when (eglot-managed-p)
-    ;; Eglot signals an error when there is nothing to change.
-    (ignore-errors
-      (eglot-code-action-organize-imports (point-min) (point-max)))))
+  ;; Eglot signals an error when there is nothing to change.
+  (ignore-errors
+    (eglot-code-action-organize-imports (point-min) (point-max))))
 
 (defun my/go-lint ()
   "Run golangci-lint on the whole Go module."
@@ -29,8 +28,11 @@
               ;; List symbols from the syntax tree; gopls answers only once the project is loaded.
               eglot-stay-out-of '(imenu))
   (eglot-ensure)
-  (my/format-on-save)
-  (add-hook 'before-save-hook #'my/go-organize-imports nil 'local))
+  (my/format-on-save #'my/go-organize-imports))
 (add-hook 'go-ts-mode-hook #'my/go-setup)
+
+;; Gopls manages these files too.
+(dolist (hook '(go-mod-ts-mode-hook go-work-ts-mode-hook))
+  (add-hook hook (lambda () (setq-local eglot-stay-out-of '(imenu)))))
 
 (provide 'init-go)

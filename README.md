@@ -80,10 +80,12 @@ These need the `claude` command, logged in.
 
 - **Sessions** start in manual mode: Claude asks before each edit and shows it as a diff.
   Press `q` in the diff, then answer `y` to accept or `n` to reject. You can change the
-  proposed text before you accept it.
+  proposed text before you accept it. A session also gets the name of the file you are in, the
+  cursor position and the selected text. If you start it from a file in a container, `claude`
+  must be installed there.
 - **Quick ask and rewrite** send only your question and the selected text. Claude gets no
-  tools. A rewrite is shown as a patch; `C-c C-a` applies one change and `C-c RET a` applies
-  all of them.
+  tools. A rewrite is shown as a patch; `C-c C-a` applies one change. `C-c RET a` applies all of
+  them and saves the file.
 
 ## Keys
 
@@ -107,7 +109,7 @@ These need the `claude` command, logged in.
 | `C-'` | Magit status |
 | ``C-` `` | Show or hide a terminal, in the container if the file is there |
 | `C-x o` | Pick a window |
-| `C-x <left>` / `C-x <right>` | Previous / next file tab |
+| `C-x <left>` / `C-x <right>` | Previous / next buffer of this window |
 | `C-x b` | Switch buffer or recent file |
 | `C-x u` | Visual undo |
 | `M-y` | Pick from the kill ring |

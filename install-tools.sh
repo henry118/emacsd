@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install the command-line tools that this configuration uses.  Safe to run again.
 
+old_path=$PATH
 PATH="$PATH:${GOPATH:-$HOME/go}/bin:$HOME/.cargo/bin:$HOME/.local/bin"
 status=0
 
@@ -37,7 +38,19 @@ else
     echo "SKIPPED    rust-analyzer, rustfmt (needs rustup)"
 fi
 
-for name in git cc clangd claude docker; do
+for name in git cc clangd global gpg claude docker; do
     have "$name" || echo "BY HAND    $name"
+done
+# A clean macOS has these commands, but they only offer to install the developer tools.
+if [ "$(uname)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
+    echo "BY HAND    git, cc and clangd: run xcode-select --install"
+fi
+
+# Emacs and other programs find a tool only if its directory is on PATH.
+for dir in "$HOME/.cargo/bin" "$HOME/.local/bin"; do
+    case ":$old_path:" in
+    *":$dir:"*) ;;
+    *) [ ! -d "$dir" ] || echo "ADD TO PATH $dir" ;;
+    esac
 done
 exit $status

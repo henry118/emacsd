@@ -17,11 +17,17 @@
           desktop-load-locked-desktop 'check-pid
           ;; A second Emacs neither loads nor saves the session.
           desktop-not-loaded-hook '(desktop-save-mode-off))
-  (desktop-save-mode))
+  (desktop-save-mode)
+  ;; An error in the Markdown preview would stop the restore and lose the other files.
+  (add-to-list 'desktop-minor-mode-table '(markdown-live-preview-mode nil))
+  ;; The title bar follows the current theme, not the saved one.
+  (add-to-list 'frameset-filter-alist '(ns-appearance . :never)))
 
 (defun my/trim-whitespace ()
-  "Delete trailing whitespace, except in Markdown, where it is a line break."
-  (unless (derived-mode-p 'markdown-mode)
+  "Delete trailing whitespace in code and text, where it has no meaning.
+In Markdown it is a line break, and in a patch or a table it is data."
+  (when (and (derived-mode-p 'prog-mode 'text-mode 'conf-mode)
+             (not (derived-mode-p 'markdown-mode)))
     (delete-trailing-whitespace)))
 (add-hook 'before-save-hook #'my/trim-whitespace)
 

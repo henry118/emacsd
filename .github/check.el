@@ -8,8 +8,9 @@
        (warnings (when (get-buffer "*Warnings*")
                    (with-current-buffer "*Warnings*" (buffer-string))))
        (byte-compile-error-on-warn t)
-       (byte-compile-dest-file-function (lambda (_) (make-temp-file "check" nil ".elc")))
-       broken)
+       (compiled (make-temp-file "check" nil ".elc"))
+       (byte-compile-dest-file-function (lambda (_) compiled))
+       unknown broken)
   (message "Started in %s with %d packages" (emacs-init-time) (length package-alist))
   (when missing
     (message "Not loaded: %s" missing))
@@ -18,12 +19,24 @@
 
   ;; With all packages loaded, the compiler knows every function that the files may call.
   (dolist (feature (append package-activated-list
-                           '(desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
+                           '(cc-mode desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
                              project tab-line tramp-container)))
     (require feature nil 'noerror))
-  (setq broken (seq-remove #'byte-compile-file files))
+  (setq broken (seq-remove #'byte-compile-file
+                           (append (mapcar #'locate-user-emacs-file '("early-init.el" "init.el"))
+                                   files)))
+  (delete-file compiled)
   (when broken
     (message "Does not compile: %s\n%s" broken
              (with-current-buffer "*Compile-Log*" (buffer-string))))
 
-  (kill-emacs (if (or missing warnings broken) 1 0)))
+  ;; A key also makes an autoload for a command that does not exist, so load it.
+  (setq unknown (seq-remove (lambda (command)
+                              (ignore-errors
+                                (autoload-do-load (symbol-function command) command)
+                                (commandp command)))
+                            (delq nil (mapcar #'cadr personal-keybindings))))
+  (when unknown
+    (message "Keys with an unknown command: %s" unknown))
+
+  (kill-emacs (if (or missing warnings broken unknown) 1 0)))

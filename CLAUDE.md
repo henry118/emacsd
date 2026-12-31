@@ -65,7 +65,7 @@ For each new feature or bug fix:
 ## Traps
 
 - Docker leaves programs running in a container when Emacs quits. `init-remote.el` tags and
-  stops them. Check for leftovers after changing it.
+  stops them. Check for leftovers after changing it. After a crash of Emacs they stay.
 - Eglot watches every directory of a project, which froze Emacs for 20 seconds in the Kubernetes
   repo. `init-lang.el` skips this above 500 directories. Test speed on a repo of that size.
 - `gopls` answers nothing while it loads a project, a minute or more there. A blocking request,

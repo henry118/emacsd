@@ -1,14 +1,17 @@
 ;;; init-c.el --- C and C++ -*- lexical-binding: t; -*-
 
 (use-package gtags-mode
-  :hook (after-init . gtags-mode)
+  :demand t
   :bind (("C-c i" . gtags-mode-create)
-         ("C-c u" . gtags-mode-update)))
+         ("C-c u" . gtags-mode-update))
+  :config (gtags-mode))
 
 (defun my/c-setup ()
   "Use clangd, or gtags in a tree that has only a gtags database."
   (unless (and (locate-dominating-file default-directory "GTAGS")
-               (not (locate-dominating-file default-directory "compile_commands.json")))
+               (not (locate-dominating-file default-directory "compile_commands.json"))
+               ;; Clangd looks here too, and CMake writes it here.
+               (not (locate-dominating-file default-directory "build/compile_commands.json")))
     (eglot-ensure)))
 
 (use-package cc-mode

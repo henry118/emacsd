@@ -5,6 +5,11 @@
 
 (add-to-list 'load-path (locate-user-emacs-file "lisp"))
 
+;; Before the packages, or Emacs saves the list of installed packages in this file.  Some of
+;; local.el may need the packages, so ignore errors until it loads again below.
+(setq custom-file (locate-user-emacs-file "local.el"))
+(ignore-errors (load custom-file 'noerror 'nomessage))
+
 (require 'init-packages)
 (require 'init-env)
 (require 'init-ui)
@@ -21,20 +26,9 @@
 (require 'init-ai)
 (require 'init-remote)
 
-;; Last, so machine-local settings win.  Customize also saves here.
-(setq custom-file (locate-user-emacs-file "local.el"))
-(load custom-file 'noerror 'nomessage)
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(package-vc-selected-packages
-   '((claude-code-ide :url
-                      "https://github.com/manzaltu/claude-code-ide.el"))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
+;; Again, so machine-local settings win.  If this fails while `custom-file' is nil, Customize
+;; does not write to the file; otherwise it would drop the settings that did not load.
+(let ((file custom-file))
+  (setq custom-file nil)
+  (load file 'noerror 'nomessage)
+  (setq custom-file file))

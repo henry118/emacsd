@@ -15,7 +15,7 @@ It runs where the project is: here, in a container or on a remote host."
                      (selected-window)
                    (get-buffer-window name))))
     (if window
-        (delete-window window)
+        (quit-window nil window)
       (let ((eat-buffer-name name)
             ;; Containers and hosts do not know Eat's own terminal type.
             (eat-term-name "xterm-256color")

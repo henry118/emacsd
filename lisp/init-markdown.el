@@ -69,6 +69,15 @@ For README.md, the default would overwrite and later delete README.html."
   (markdown-split-window-direction 'right)
   (markdown-live-preview-window-function #'my/markdown-live-preview-window)
   :config
-  (advice-add 'markdown-live-preview-get-filename :override #'my/markdown-live-preview-file))
+  (advice-add 'markdown-live-preview-get-filename :override #'my/markdown-live-preview-file)
+  ;; For a modified buffer, it replaces the whole file with the visible part.
+  (define-advice markdown-export (:around (export &rest args) keep-source)
+    (let ((modified (buffer-modified-p)))
+      (restore-buffer-modified-p nil)
+      (unwind-protect
+          (save-restriction
+            (widen)
+            (apply export args))
+        (restore-buffer-modified-p modified)))))
 
 (provide 'init-markdown)

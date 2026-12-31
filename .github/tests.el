@@ -12,11 +12,12 @@
          (file (expand-file-name name dir)))
     (write-region (concat "#!/bin/sh\n" script "\n") nil file nil 'quiet)
     (set-file-modes file #o755)
+    (add-hook 'kill-emacs-hook (lambda () (delete-directory dir 'recursive)))
     dir))
 
 (defun test-wait (condition)
-  "Wait up to 10 seconds until the function CONDITION returns non-nil."
-  (with-timeout (10 (ert-fail "Timed out"))
+  "Wait up to 30 seconds until the function CONDITION returns non-nil."
+  (with-timeout (30 (ert-fail "Timed out"))
     (while (not (funcall condition))
       (accept-process-output nil 0.1))))
 
@@ -26,8 +27,8 @@
     (insert-file-contents file)
     (buffer-string)))
 
-(ert-deftest trims-spaces-except-in-markdown ()
-  (dolist (case '((".el" . "x\n") (".md" . "x  \n")))
+(ert-deftest trims-spaces-only-where-they-mean-nothing ()
+  (dolist (case '((".el" . "x\n") (".md" . "x  \n") (".tsv" . "x  \n") (".patch" . "x  \n")))
     (ert-with-temp-file file
       :suffix (car case)
       (with-current-buffer (find-file-noselect file)
@@ -50,6 +51,72 @@
         (with-current-buffer "*Claude rewrite*"
           (diff-apply-buffer))
         (should (equal (buffer-string) "one\nchanged\nthree\n"))))))
+
+(ert-deftest claude-rewrite-finds-the-right-copy ()
+  (let ((block "a\nb\nc\nx\nd\ne\nf\n"))
+    (ert-with-temp-file file
+      :suffix ".txt"
+      :text (concat block block)
+      (let ((exec-path (cons (test-program "claude" "cat > /dev/null; sleep 1; echo changed")
+                             exec-path)))
+        (with-current-buffer (find-file-noselect file)
+          (goto-char (point-max))
+          (search-backward "x")
+          (narrow-to-region (pos-bol) (point-max))
+          (my/claude-rewrite "change it" (point) (point))
+          (save-restriction
+            (widen)
+            (goto-char (point-min))
+            (insert (make-string 12 ?\n)))
+          (test-wait (lambda ()
+                       (when-let* ((patch (get-buffer "*Claude rewrite*")))
+                         (string-search file (with-current-buffer patch (buffer-string))))))
+          (widen)
+          (with-current-buffer "*Claude rewrite*"
+            (diff-apply-buffer)
+            (kill-buffer))
+          (should (equal (buffer-string)
+                         (concat (make-string 12 ?\n) block
+                                 (string-replace "x" "changed" block)))))))))
+
+(ert-deftest claude-rewrite-notices-changed-lines ()
+  ;; Selected lines, where text is added meanwhile, and whether the patch still fits.
+  (dolist (case '((1 5 1 t) (1 5 5 t) (1 5 3 nil) (1 4 4 nil) (5 5 5 nil)))
+    (pcase-let ((`(,beg ,end ,place ,fits) case)
+                (shown nil))
+      (ert-with-temp-file file
+        :suffix ".txt"
+        :text "a\nb\n\nc\n"
+        (with-current-buffer (find-file-noselect file)
+          (cl-letf (((symbol-function 'my/claude-run)
+                     (lambda (_system _input callback)
+                       (goto-char place)
+                       (insert (if fits "new\n" "new"))
+                       (funcall callback "answer")))
+                    ((symbol-function 'my/show-patch) (lambda (&rest _) (setq shown t))))
+            (my/claude-rewrite "change it" beg end))
+          (set-buffer-modified-p nil)
+          (kill-buffer)))
+      (should (eq shown fits)))))
+
+(ert-deftest markdown-preview-keeps-the-whole-source ()
+  (ert-with-temp-file file
+    :suffix ".md"
+    :text "# One\n\n# Two\n"
+    (let ((exec-path (cons (test-program "comrak" "cat") exec-path))
+          (page (make-temp-file "page" nil ".html")))
+      (with-current-buffer (find-file-noselect file)
+        (search-forward "# Two")
+        (insert " new")
+        (narrow-to-region (pos-bol) (point-max))
+        (markdown-export page)
+        (should (string-search "# One" (test-contents page)))
+        (delete-file page)
+        (should (equal (test-contents file) "# One\n\n# Two\n"))
+        (should (buffer-modified-p))
+        (widen)
+        (should (equal (buffer-string) "# One\n\n# Two new\n"))
+        (set-buffer-modified-p nil)))))
 
 (ert-deftest markdown-preview-keeps-html-file ()
   (ert-with-temp-directory dir
@@ -110,10 +177,16 @@
 (ert-deftest go-works-while-language-server-is-busy ()
   (require 'eglot)
   (ert-with-temp-directory dir
-    (let* ((reply (concat "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":"
-                          "{\"documentSymbolProvider\":true}}}"))
-           (script (format "printf 'Content-Length: %d\\r\\n\\r\\n%%s' '%s'\ncat >/dev/null"
-                           (length reply) reply))
+    (let* ((replies '("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\
+\"documentSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":true,\
+\"documentFormattingProvider\":true}}}"
+                      "{\"jsonrpc\":\"2.0\",\"method\":\"$/progress\",\"params\":{\"token\":1,\
+\"value\":{\"kind\":\"begin\",\"title\":\"Setting up workspace\"}}}"))
+           (script (concat (mapconcat (lambda (reply)
+                                        (format "printf 'Content-Length: %d\\r\\n\\r\\n%%s' '%s'\n"
+                                                (length reply) reply))
+                                      replies)
+                           "cat >/dev/null"))
            (exec-path (cons (test-program "gopls" script) exec-path))
            (eglot-autoreconnect nil)
            (jsonrpc--request-id 0)
@@ -122,16 +195,48 @@
            one two)
       (dolist (name '("one" "two"))
         (write-region (format "package p\n\nfunc %s() {}\n" name) nil (concat name ".go")))
-      (with-timeout (10 (ert-fail "Blocked by the language server"))
+      ;; The first Go file may have to download and build the grammar.
+      (with-temp-buffer (go-ts-mode))
+      (with-timeout (40 (ert-fail "Blocked by the language server"))
         (setq one (find-file "one.go"))
         (run-hooks 'post-command-hook)
-        (test-wait #'eglot-managed-p)
+        (test-wait (lambda ()
+                     (and (eglot-managed-p) (my/eglot-loading-p (eglot-current-server)))))
         (setq two (find-file "two.go"))
         (should (eglot-managed-p))
         (should (string-match-p "two" (format "%s" (consult-imenu--items))))
+        (should-error (xref-find-references "two") :type 'user-error)
+        (should-error (eglot-rename "three") :type 'user-error)
+        (insert "// loading\n")
+        (save-buffer)
+        (should (string-prefix-p "// loading" (test-contents "two.go")))
+        ;; Gopls can also be busy without saying so.
+        (cl-letf (((symbol-function 'my/eglot-loading-p) #'ignore))
+          (insert "// busy\n")
+          (save-buffer))
+        (should (string-search "// busy" (test-contents "two.go")))
         (kill-buffer one)
         (kill-buffer two)
         (should-not (buffer-live-p two))))))
+
+(ert-deftest stops-programs-in-containers ()
+  (require 'tramp)
+  (ert-with-temp-file log
+    (let* ((gone (make-temp-file "gone" 'dir))
+           (exec-path (list (test-program "docker" (format "echo \"$@\" >> %s" log)) "/bin"))
+           my/containers)
+      (dolist (place '("/docker:one:/" "/docker:me@two:/" "/ssh:host:/"))
+        (my/remember-container nil (tramp-dissect-file-name place)))
+      (with-temp-buffer
+        (setq default-directory (file-name-as-directory gone))
+        (delete-directory gone)
+        (my/container-hang-up))
+      (test-wait (lambda ()
+                   (let ((calls (test-contents log)))
+                     (and (string-search "exec one sh" calls)
+                          (string-search "exec -u me two sh" calls)
+                          (string-search my/container-tag calls)))))
+      (should-not (string-search "host" (test-contents log))))))
 
 (ert-deftest search-falls-back-to-grep ()
   (cl-letf (((symbol-function 'consult-ripgrep) (lambda () (interactive) 'rg))

@@ -23,5 +23,14 @@
 
 ;; Not the global mode, which also puts tabs on terminals, Magit and other buffers.
 (add-hook 'find-file-hook #'tab-line-mode)
+(add-hook 'after-set-visited-file-name-hook #'tab-line-mode)
+
+;; A change of the major mode removes the tabs and the header line.
+(put 'my/file-path 'permanent-local t)
+(add-hook 'after-change-major-mode-hook
+          (lambda ()
+            (when my/file-path
+              (tab-line-mode)
+              (my/set-file-location))))
 
 (provide 'init-tabs)

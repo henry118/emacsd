@@ -25,6 +25,8 @@
               ("C-c r" . eglot-rename)
               ("C-c a" . eglot-code-actions))
   :config
+  ;; Python servers also watch the libraries, which the limit below does not count.
+  (setq eglot-max-file-watches 1000)
   (setq-default eglot-workspace-configuration
                 '(:basedpyright (:analysis (:typeCheckingMode "standard")))))
 
@@ -50,8 +52,9 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
   "Call REQUEST, but do not let a slow answer to METHOD block Emacs."
   (when (and (memq method '( :textDocument/codeAction :textDocument/declaration
                              :textDocument/definition :textDocument/implementation
-                             :textDocument/references :textDocument/rename
-                             :textDocument/typeDefinition))
+                             :textDocument/prepareRename :textDocument/references
+                             :textDocument/rename :textDocument/typeDefinition
+                             :workspace/symbol))
              (my/eglot-loading-p server))
     (user-error "The language server is still loading this project; try again in a moment"))
   (let ((result (with-delayed-message (1 "Waiting for the language server; C-g stops it")
@@ -86,14 +89,21 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
   (setq eldoc-box-position-function #'my/hint-position)
   :hook (eglot-managed-mode . eldoc-box-hover-mode))
 
-(defun my/format-on-save ()
-  "Format this buffer with its language server before each save."
+(defun my/format-on-save (&optional fix)
+  "Format this buffer with its language server before each save.
+Call the function FIX before that.  A slow server must not stop the save."
   (add-hook 'before-save-hook
             (lambda ()
               (when (eglot-managed-p)
                 (if (my/eglot-loading-p (eglot-current-server))
                     (message "Not formatted: the language server is still loading")
-                  (eglot-format-buffer))))
+                  (with-timeout (3 (message "Not formatted: the language server is busy"))
+                    (condition-case err
+                        (progn
+                          (when fix (funcall fix))
+                          (eglot-format-buffer))
+                      ;; C-g stops only the formatting, not the save.
+                      ((error quit) (message "Not formatted: %S" err)))))))
             nil 'local))
 
 (defun my/lint-shell ()

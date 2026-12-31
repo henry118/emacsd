@@ -3,9 +3,11 @@
 (defun my/dark-p ()
   "Return non-nil if the desktop or terminal background is dark."
   (if (eq (framep (selected-frame)) 'ns)
-      (equal (process-lines-ignore-status
-              "defaults" "read" "-g" "AppleInterfaceStyle")
-             '("Dark"))
+      ;; The current directory may no longer exist.
+      (let ((default-directory "/"))
+        (equal (process-lines-ignore-status
+                "defaults" "read" "-g" "AppleInterfaceStyle")
+               '("Dark")))
     (eq (terminal-parameter nil 'background-mode) 'dark)))
 
 (defun my/sync-theme ()
@@ -87,7 +89,7 @@
   "Return the Git branch with an icon, in a color for the state of this file."
   (if (string-match "\\` Git\\([-:@!?]\\)" vc-mode)
       (let ((unchanged (equal (match-string 1 vc-mode) "-"))
-            (branch (substring vc-mode (match-end 0))))
+            (branch (string-replace "%" "%%" (substring vc-mode (match-end 0)))))
         (concat " " (propertize (concat (when (char-displayable-p ?\xe0a0) "\xe0a0 ")
                                         branch
                                         (unless unchanged " ●"))
@@ -132,27 +134,35 @@
 ;; Do this once for each file.  The header line is redrawn often, and a container is slow.
 (defun my/set-file-location ()
   "Set the place and the path that the header line shows."
-  (let* ((project (project-current))
-         (root (when project (project-root project)))
-         (host (file-remote-p default-directory 'host)))
-    (setq my/file-place (concat (when host (concat host ": "))
-                                ;; The repository icon of Nerd Fonts.
-                                (when (and root (char-displayable-p ?\xf401))
-                                  (propertize "\xf401 " 'face 'font-lock-function-name-face))
-                                (when root
-                                  (propertize (file-name-nondirectory (directory-file-name root))
-                                              'face 'bold))
-                                (when root "/"))
-          my/file-path (if root
-                           (file-relative-name buffer-file-name root)
-                         (abbreviate-file-name (file-local-name buffer-file-name)))))
-  ;; Buffers without a file keep the name and the position in the mode line.
-  (setq-local header-line-format '(:eval (my/header-line))
-              mode-line-frame-identification nil
-              mode-line-buffer-identification nil
-              mode-line-position nil))
+  (when buffer-file-name
+    (let* ((project (project-current))
+           (root (when project (project-root project)))
+           (host (file-remote-p default-directory 'host)))
+      (setq my/file-place (concat (when host (concat host ": "))
+                                  ;; The repository icon of Nerd Fonts.
+                                  (when (and root (char-displayable-p ?\xf401))
+                                    (propertize "\xf401 " 'face 'font-lock-function-name-face))
+                                  (when root
+                                    (propertize (file-name-nondirectory (directory-file-name root))
+                                                'face 'bold))
+                                  (when root "/"))
+            my/file-path (if root
+                             (file-relative-name buffer-file-name root)
+                           (abbreviate-file-name (file-local-name buffer-file-name)))))
+    ;; Buffers without a file keep the name and the position in the mode line.
+    (setq-local header-line-format '(:eval (my/header-line))
+                mode-line-frame-identification nil
+                mode-line-buffer-identification nil
+                mode-line-position nil)))
 (add-hook 'find-file-hook #'my/set-file-location)
 (add-hook 'after-set-visited-file-name-hook #'my/set-file-location)
+
+;; The table has the function for each window, but the window may show another file now.
+(add-hook 'window-buffer-change-functions
+          (lambda (frame)
+            (dolist (window (window-list frame 'no-minibuffer))
+              (unless (eq (window-old-buffer window) (window-buffer window))
+                (remhash window which-func-table)))))
 
 (defun my/header-line ()
   "Return the place, path and function, and the position on the right.
