@@ -264,6 +264,39 @@
                           (string-search my/container-tag calls)))))
       (should-not (string-search "host" (test-contents log))))))
 
+(ert-deftest language-servers-in-containers-use-a-pipe ()
+  (require 'tramp)
+  (ert-with-temp-file log
+    (let* ((docker (format "echo \"$@\" >> %s
+while [ $1 != box ]; do shift; done
+shift
+exec \"$@\"" log))
+           (exec-path (cons (test-program "docker" docker) exec-path))
+           (process-environment (cons (concat "PATH=" (string-join exec-path ":"))
+                                      process-environment))
+           ;; MacOS allows only a short command here.
+           (tramp-remote-path '("/usr/bin" "/bin"))
+           (default-directory "/docker:box:/")
+           (text (concat (make-string 500000 ?x) "\n"))
+           my/containers
+           (start (lambda (name)
+                    (make-process :name name :buffer (current-buffer) :command '("head" "-n" "1")
+                                  :connection-type 'pipe :sentinel #'ignore :file-handler t))))
+      (unwind-protect
+          (with-temp-buffer
+            (let ((server (funcall start "EGLOT (test)")))
+              (should-not (process-tty-name server))
+              (process-send-string server text)
+              (test-wait (lambda () (= (buffer-size) (length text)))))
+            ;; The main connection and other programs keep their terminal.
+            (should (process-tty-name (tramp-get-connection-process
+                                       (tramp-dissect-file-name default-directory))))
+            (should (string-match-p " -it .*\n.* -i " (test-contents log)))
+            (let ((other (funcall start "other")))
+              (should (process-tty-name other))
+              (delete-process other)))
+        (tramp-cleanup-all-connections)))))
+
 (ert-deftest search-falls-back-to-grep ()
   (cl-letf (((symbol-function 'consult-ripgrep) (lambda () (interactive) 'rg))
             ((symbol-function 'consult-grep) (lambda () (interactive) 'grep)))

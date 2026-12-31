@@ -3,6 +3,7 @@
 ;; It types real keys in the Kubernetes repository, and measures how long Emacs ignores the
 ;; keyboard after each action.  It needs gopls and changes files, so use a copy:
 ;; PERF_PROJECT=COPY emacs -nw --init-directory=DIR -l DIR/.github/perf.el
+;; COPY can also be in a container with gopls, such as /docker:NAME:/kubernetes.
 ;; The result is in perf.txt in DIR.  It takes about two minutes.  The first run in a new DIR may
 ;; be slow in some steps, because Emacs downloads grammars.  Now and then the keys of this test
 ;; get stuck, and a step takes 90 seconds.  So run it again before you believe a failure.
@@ -225,6 +226,9 @@
 (advice-add 'undefined :before (lambda () (perf-fail "Unbound key %s" (key-description
                                                                       (this-command-keys)))))
 (advice-add 'y-or-n-p :override #'always)
+;; After the change of go.mod, gopls may offer to run govulncheck.
+(cl-defmethod eglot-handle-request :around
+  (_server (_method (eql window/showMessageRequest)) &rest _))
 (run-with-timer 1 1 #'perf-send-probe)
 (run-with-timer 0.05 0.05 (lambda ()
                             (setq perf-worst (max perf-worst (- (float-time) perf-tick 0.05))
@@ -232,7 +236,7 @@
 
 (write-region "" nil perf-report nil 'quiet)
 (setq recentf-list nil)
-(if (and (executable-find "gopls")
+(if (and (let ((default-directory perf-root)) (executable-find "gopls" 'remote))
          (file-exists-p (concat perf-root "pkg/kubelet/kubelet.go")))
     (run-with-timer 1 nil #'perf-run perf-steps)
   (perf-fail "This needs gopls and a copy of Kubernetes in PERF_PROJECT")

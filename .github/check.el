@@ -14,6 +14,8 @@
                 (save-place--normalize-alist)
                 (recentf-cleanup)
                 (seq-filter #'featurep '(cc-mode embark ob-core package tramp))))
+       ;; Set after TRAMP loads, they miss the containers of earlier sessions.
+       (late (not (bound-and-true-p tramp-connection-properties)))
        (byte-compile-error-on-warn t)
        (compiled (make-temp-file "check" nil ".elc"))
        (byte-compile-dest-file-function (lambda (_) compiled))
@@ -23,13 +25,15 @@
     (message "Not loaded: %s" missing))
   (when early
     (message "Loaded too early: %s" early))
+  (when late
+    (message "TRAMP does not know its settings for Docker"))
   (when warnings
     (message "Warnings:\n%s" warnings))
 
   ;; With all packages loaded, the compiler knows every function that the files may call.
   (dolist (feature (append package-activated-list
                            '(cc-mode desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
-                             package project python tab-line tramp-container)))
+                             package project python tab-line tramp-container tramp-sh)))
     (require feature nil 'noerror))
   (setq broken (seq-remove #'byte-compile-file
                            (append (mapcar #'locate-user-emacs-file '("early-init.el" "init.el"))
@@ -48,4 +52,4 @@
   (when unknown
     (message "Keys with an unknown command: %s" unknown))
 
-  (kill-emacs (if (or missing early warnings broken unknown) 1 0)))
+  (kill-emacs (if (or missing early late warnings broken unknown) 1 0)))
