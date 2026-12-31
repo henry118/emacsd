@@ -7,6 +7,11 @@
        (missing (seq-remove (lambda (file) (featurep (intern (file-name-base file)))) files))
        (warnings (when (get-buffer "*Warnings*")
                    (with-current-buffer "*Warnings*" (buffer-string))))
+       (save-place-alist '(("/docker:container:/file" . 1)))
+       ;; These make each start slower, also through the packages that they load.
+       (early (progn
+                (save-place--normalize-alist)
+                (seq-filter #'featurep '(cc-mode embark ob-core package tramp))))
        (byte-compile-error-on-warn t)
        (compiled (make-temp-file "check" nil ".elc"))
        (byte-compile-dest-file-function (lambda (_) compiled))
@@ -14,13 +19,15 @@
   (message "Started in %s with %d packages" (emacs-init-time) (length package-alist))
   (when missing
     (message "Not loaded: %s" missing))
+  (when early
+    (message "Loaded too early: %s" early))
   (when warnings
     (message "Warnings:\n%s" warnings))
 
   ;; With all packages loaded, the compiler knows every function that the files may call.
   (dolist (feature (append package-activated-list
                            '(cc-mode desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
-                             project tab-line tramp-container)))
+                             package project tab-line tramp-container)))
     (require feature nil 'noerror))
   (setq broken (seq-remove #'byte-compile-file
                            (append (mapcar #'locate-user-emacs-file '("early-init.el" "init.el"))
@@ -39,4 +46,4 @@
   (when unknown
     (message "Keys with an unknown command: %s" unknown))
 
-  (kill-emacs (if (or missing warnings broken unknown) 1 0)))
+  (kill-emacs (if (or missing early warnings broken unknown) 1 0)))

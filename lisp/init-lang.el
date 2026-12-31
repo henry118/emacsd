@@ -126,7 +126,7 @@ Use relaxed rules unless the project has its own."
     (flymake-mode)))
 (add-hook 'yaml-ts-mode-hook #'my/lint-yaml)
 
-(use-package mermaid-mode)
-(use-package protobuf-mode)
+(use-package mermaid-mode :defer t)
+(use-package protobuf-mode :defer t)
 
 (provide 'init-lang)

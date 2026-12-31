@@ -9,6 +9,11 @@
 (which-key-mode)
 (electric-pair-mode)
 (save-place-mode)
+;; One saved place in a container would load TRAMP at each start.  Do not bind `tramp-mode' to
+;; nil instead: that turns TRAMP off for the whole session.
+(define-advice save-place--normalize-alist (:around (normalize) without-tramp)
+  (let ((file-name-handler-alist nil))
+    (funcall normalize)))
 (winner-mode)
 
 ;; Reopen the last session's files in the GUI.  A terminal Emacs is mostly for quick edits.

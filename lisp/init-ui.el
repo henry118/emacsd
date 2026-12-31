@@ -55,7 +55,8 @@
 (setopt xterm-extra-capabilities '(reportBackground setSelection))
 
 (use-package catppuccin-theme
-  :config
+  :defer t
+  :init
   (my/sync-theme)
   (add-hook 'tty-setup-hook #'my/sync-theme)
   ;; This Emacs build has no event for a macOS appearance change, so check on focus.

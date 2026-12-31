@@ -39,7 +39,7 @@
   :bind (:map minibuffer-local-map
               ("C-c C-e" . embark-export)))
 
-(use-package embark-consult)
+(use-package embark-consult :defer t)
 
 (use-package corfu
   :custom

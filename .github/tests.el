@@ -201,6 +201,7 @@
 ;; This server starts, and then answers nothing, like gopls while it loads a large project.
 (ert-deftest go-works-while-language-server-is-busy ()
   (require 'eglot)
+  (require 'consult-imenu)
   (ert-with-temp-directory dir
     (let* ((replies '("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\
 \"documentSymbolProvider\":true,\"referencesProvider\":true,\"renameProvider\":true,\
