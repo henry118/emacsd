@@ -45,9 +45,19 @@
                                      :foreground ,(catppuccin-color 'subtext0)
                                      :box (:line-width (1 . 6)
                                            :color ,(catppuccin-color 'mantle))))))
-       `(tab-line-highlight ((t ( :background ,(catppuccin-color 'surface0)
+       `(tab-line-highlight ((t ( :background ,(catppuccin-color 'surface1)
                                   :box (:line-width (1 . 6)
-                                        :color ,(catppuccin-color 'surface0))))))
+                                        :color ,(catppuccin-color 'surface1))))))
+       `(my/tab-repo ((t ( :background ,(catppuccin-color 'blue)
+                           :foreground ,(catppuccin-color 'base) :weight bold
+                           :box (:line-width (1 . 6) :color ,(catppuccin-color 'blue))))))
+       `(my/tab-open ((t ( :background ,(catppuccin-color 'surface0)
+                           :foreground ,(catppuccin-color 'subtext1)
+                           :box (:line-width (1 . 6) :color ,(catppuccin-color 'surface0))))))
+       `(my/tab-closed ((t ( :inherit tab-line-tab-inactive
+                             ;; The dimmer color is hard to read in the light theme.
+                             :foreground ,(catppuccin-color
+                                           (if (eq flavor 'mocha) 'overlay1 'subtext0))))))
        `(vertico-current ((t (:background ,(catppuccin-color 'surface1) :extend t))))
        `(marginalia-documentation ((t (:foreground ,(catppuccin-color 'subtext0)))))))))
 
@@ -131,6 +141,7 @@
   (add-hook hook #'hl-line-mode))
 (defvar-local my/file-place nil "Container or host of this file, and its project.")
 (defvar-local my/file-path nil "Path of this file in its project.")
+(defvar-local my/file-root nil "Directory of this file's project.")
 
 ;; Do this once for each file.  The header line is redrawn often, and a container is slow.
 (defun my/set-file-location ()
@@ -139,7 +150,8 @@
     (let* ((project (project-current))
            (root (when project (project-root project)))
            (host (file-remote-p default-directory 'host)))
-      (setq my/file-place (concat (when host (concat host ": "))
+      (setq my/file-root root
+            my/file-place (concat (when host (concat host ": "))
                                   ;; The repository icon of Nerd Fonts.
                                   (when (and root (char-displayable-p ?\xf401))
                                     (propertize "\xf401 " 'face 'font-lock-function-name-face))

@@ -286,6 +286,36 @@
           (my/lint-yaml)
           (should-not (bound-and-true-p yaml-ts-mode-yamllint-options)))))))
 
+(ert-deftest tabs-group-files-by-repository ()
+  (ert-with-temp-directory dir
+    (let (buffers)
+      (unwind-protect
+          (progn
+            (dolist (name '("one/a" "two/b" "two/d" "one/c" "e"))
+              (let ((file (expand-file-name name dir)))
+                (make-directory (file-name-directory file) 'parents)
+                (unless (equal name "e")
+                  (make-directory (expand-file-name ".git" (file-name-directory file)) 'parents))
+                (write-region "" nil file)
+                (push (find-file file) buffers)))
+            (let ((names (lambda ()
+                           (mapcar (lambda (tab)
+                                     (if (bufferp tab)
+                                         (buffer-name tab)
+                                       (string-trim (alist-get 'name (cdr tab)) "[^a-z]+")))
+                                   (funcall tab-line-tabs-function)))))
+              (should (equal (funcall names) '("one 2" "two 2" "other" "e")))
+              (call-interactively #'tab-line-switch-to-prev-tab)
+              (should (equal (funcall names) '("one 2" "two" "b" "d" "other 1")))
+              ;; As after a real key.
+              (set-buffer (window-buffer))
+              (should (equal (buffer-name) "d"))
+              ;; This must keep the current file and the other repositories.
+              (tab-line-close-other-tabs)
+              (should (equal (mapcar #'buffer-live-p (reverse buffers)) '(t nil t t t)))
+              (should (equal (funcall names) '("one 2" "two" "d" "other 1")))))
+        (mapc #'kill-buffer (seq-filter #'buffer-live-p buffers))))))
+
 (ert-deftest terminal-toggles-and-keeps-its-shell ()
   (ert-with-temp-directory dir
     (let ((default-directory dir)
