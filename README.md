@@ -1,5 +1,7 @@
 # emacsd
 
+[![test](https://github.com/henry118/emacsd/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/henry118/emacsd/actions/workflows/test.yml?query=branch%3Amain)
+
 My Emacs configuration, for macOS and Linux, in the GUI and in a terminal.
 
 ## Install
@@ -130,3 +132,8 @@ To edit many files at once: search with `M-s r`, press `C-c C-e` to export the r
 
 In a terminal, `C-,`, `C-.`, `C-;`, `C-'` and ``C-` `` need one that supports the Kitty
 keyboard protocol, such as Ghostty.
+
+## License
+
+Copyright (C) Henry Wang. You may use, change and share this configuration under the
+[GNU General Public License](LICENSE), version 3 or later.

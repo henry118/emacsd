@@ -4,6 +4,7 @@
 !/.github/
 !/README.md
 !/CLAUDE.md
+!/LICENSE
 !/early-init.el
 !/init.el
 !/install-tools.sh
