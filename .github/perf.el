@@ -5,8 +5,7 @@
 ;; PERF_PROJECT=COPY emacs -nw --init-directory=DIR -l DIR/.github/perf.el
 ;; COPY can also be in a container with gopls, such as /docker:NAME:/kubernetes.
 ;; The result is in perf.txt in DIR.  It takes about two minutes.  The first run in a new DIR may
-;; be slow in some steps, because Emacs downloads grammars.  Now and then the keys of this test
-;; get stuck, and a step takes 90 seconds.  So run it again before you believe a failure.
+;; be slow in some steps, because Emacs downloads grammars.
 
 (require 'eglot)
 (require 'corfu)
@@ -137,7 +136,11 @@
 (defun perf-keys (keys)
   "Queue KEYS, as if typed."
   (setq unread-command-events
-        (append unread-command-events (listify-key-sequence (kbd keys)))))
+        (append unread-command-events (listify-key-sequence (kbd keys))))
+  ;; Emacs may already wait for real input, and then it does not see these keys until it wakes up.
+  (run-with-timer 0.2 nil (lambda ()
+                            (when unread-command-events
+                              (signal-process (emacs-pid) 'sigusr1)))))
 
 (defun perf-probe ()
   "Record how long the probe key waited."

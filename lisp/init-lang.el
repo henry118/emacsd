@@ -30,6 +30,9 @@
   (setq-default eglot-workspace-configuration
                 '(:basedpyright (:analysis (:typeCheckingMode "standard")))))
 
+;; List symbols from the syntax tree; the server's list omits functions with local variables.
+(add-hook 'python-base-mode-hook (lambda () (setq-local eglot-stay-out-of '(imenu))))
+
 ;; Eglot watches each directory of a project.  With thousands of them, Emacs freezes and runs
 ;; out of file descriptors.  Without watches, the server misses changes made outside Emacs.
 ;; For a file without a project, even the list of files is slow: it has the whole directory tree.
@@ -69,6 +72,30 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
       result)))
 (advice-add 'eglot--request :around #'my/eglot-request)
 
+;; For each symbol, hint or problem, Eglot counts the lines from the top of the file.  That took
+;; half a minute in very large files.  Count from the last position instead.
+(defvar-local my/eglot-last-line nil "State of the text, number and start of the last line.")
+(define-advice eglot--lsp-position-to-point (:override (position &optional marker) fast)
+  "Return the point, or a MARKER, of the LSP POSITION."
+  (save-excursion
+    (without-restriction
+      (pcase-let* ((line (max 0 (plist-get position :line)))
+                   (tick (buffer-chars-modified-tick))
+                   (`(,_ ,from ,start) (if (eql tick (car my/eglot-last-line))
+                                           my/eglot-last-line
+                                         (list tick 0 (point-min)))))
+        (goto-char start)
+        (forward-line (- line from))
+        ;; After the last line, the number of this line is not known.
+        (unless (eobp)
+          (setq my/eglot-last-line (list tick line (point)))
+          (funcall eglot-move-to-linepos-function
+                   ;; Some servers send -1.
+                   (if (wholenump (plist-get position :character))
+                       (plist-get position :character)
+                     0)))
+        (if marker (point-marker) (point))))))
+
 ;; When the server is too busy to answer, Eglot signals an error and the file stays open.
 (define-advice eglot--request (:around (request server method &rest args) shutdown)
   (if (eq method :shutdown)
@@ -79,6 +106,11 @@ This takes a minute for a large one, and gopls answers nothing meanwhile."
   :ensure nil
   :bind (:map flymake-mode-map
               ("C-c e" . consult-flymake)))
+
+;; With the fix for CVE-2026-96442 (in Emacs 31.2 and in some builds of 31.1), Flymake skips all
+;; checks that are not marked as safe.  These run no code from the file or its project.
+(dolist (check '(eglot-flymake-backend sh-shellcheck-flymake yaml-ts-mode-flymake))
+  (function-put check 'flymake-always-safe t))
 
 ;; Show documentation in a floating window in the corner, not in the echo area.
 (defun my/hint-position (width height)

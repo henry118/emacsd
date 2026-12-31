@@ -52,6 +52,15 @@ For each new feature or bug fix:
 
 ## Testing
 
+- Every change must work in these four setups, or say why one does not matter for it:
+
+  | Setup | How to test it |
+  | --- | --- |
+  | Emacs on macOS, local files | `check.el`, `tests.el`, `perf.el`, real keys in the GUI and in Ghostty |
+  | Files in a Docker container | `perf.el` with `/docker:NAME:/path`, in a throwaway container |
+  | Emacs on Linux, local files | GitHub runs `check.el` and `tests.el`; keys and the GUI need a Linux machine |
+  | Files on a Linux host, `/ssh:HOST:/path` | `perf.el` with that path; a request can take 100 ms or more |
+
 - Never test in `~/.emacs.d`. Copy the files to a scratch folder and start
   `Emacs --init-directory=FOLDER`. Batch mode with the real folder installs packages there.
 - `.github/check.el` checks startup and compiles the files. `.github/tests.el` tests our own

@@ -264,6 +264,22 @@
                           (string-search my/container-tag calls)))))
       (should-not (string-search "host" (test-contents log))))))
 
+(ert-deftest positions-are-the-same-as-in-eglot ()
+  (require 'eglot)
+  (let ((eglots-own (advice--cd*r (symbol-function 'eglot--lsp-position-to-point))))
+    (dolist (text '("" "aa\n  bé\n}\nlast" "aa\n  bé\n}\nlast\n"))
+      (with-temp-buffer
+        (insert text)
+        (dolist (change '(nil t))
+          (when change
+            (goto-char (point-min))
+            (insert "new\n")
+            (narrow-to-region 2 3))
+          (dolist (place '((1 3) (0 0) (3 2) (9 0) (-1 0) (4 0) (1 9) (2 0) (0 1) (3 0)))
+            (let ((position (list :line (car place) :character (cadr place))))
+              (should (equal (eglot--lsp-position-to-point position 'marker)
+                             (funcall eglots-own position 'marker))))))))))
+
 (ert-deftest language-servers-in-containers-use-a-pipe ()
   (require 'tramp)
   (ert-with-temp-file log
@@ -318,6 +334,25 @@ exec \"$@\"" log))
           (setq default-directory dir)
           (my/lint-yaml)
           (should-not (bound-and-true-p yaml-ts-mode-yamllint-options)))))))
+
+(ert-deftest shell-and-yaml-checks-run-in-any-file ()
+  (let ((exec-path (append (list (test-program "shellcheck"
+                                               "cat >/dev/null; echo '{\"comments\":[]}'")
+                                 (test-program "yamllint"
+                                               "cat >/dev/null; echo 'stdin:1:1: [error] x'"))
+                           exec-path)))
+    (dolist (case '((".sh" sh-mode my/lint-shell sh-shellcheck-flymake)
+                    (".yaml" yaml-ts-mode my/lint-yaml yaml-ts-mode-flymake)))
+      (pcase-let ((`(,suffix ,mode ,lint ,check) case))
+        (ert-with-temp-file file
+          :suffix suffix
+          (with-current-buffer (find-file-noselect file)
+            (delay-mode-hooks (funcall mode))
+            (funcall lint)
+            (flymake-start)
+            (should-not (flymake-disabled-backends))
+            (test-wait (lambda () (memq check (flymake-reporting-backends))))
+            (kill-buffer)))))))
 
 (ert-deftest recent-files-keep-remote-ones ()
   (ert-with-temp-file file
