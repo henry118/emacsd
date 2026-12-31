@@ -5,6 +5,8 @@ This repo is public: never mention work projects, internal names or machine deta
 
 ## Goals
 
+- Speed is a key objective of every change. Emacs must start fast and never make the user wait
+  for a key. A change that makes it slower needs a good reason and the user's agreement.
 - Emacs 31 or newer only, with no code for older versions.
 - macOS and Linux, in the GUI and in a terminal (Ghostty). No Windows.
 - Mainly for Go, C/C++ and Python, often inside a running Docker container.
@@ -28,6 +30,9 @@ For each new feature or bug fix:
 
 ## Rules
 
+- Load a package when it is first used, not at startup: `:defer t`, `:bind` or `:hook`.
+- Compare the startup time before and after a change to startup code or packages, in the GUI
+  and in a terminal. Report both numbers.
 - When the configuration starts using a new external tool, add it to `install-tools.sh` and
   to the README. Emacs must still start without it.
 - When a key changes, update the table in the README. Check that Ghostty and macOS do not
@@ -64,6 +69,8 @@ For each new feature or bug fix:
 
 ## Traps
 
+- macOS checks each compiled file (`.eln`) that Emacs loads. A new one takes about 0.2 seconds,
+  so each package that loads at startup makes the first start after an update much slower.
 - Docker leaves programs running in a container when Emacs quits. `init-remote.el` tags and
   stops them. Check for leftovers after changing it. After a crash of Emacs they stay.
 - Eglot watches every directory of a project, which froze Emacs for 20 seconds in the Kubernetes
