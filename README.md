@@ -4,8 +4,6 @@
 
 My Emacs configuration, for macOS and Linux, in the GUI and in a terminal.
 
-![An Emacs window with file tabs and a Lisp file](.github/screenshot.png)
-
 ## Install
 
 It needs Emacs 31 or newer and, on first start, a network connection.
