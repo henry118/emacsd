@@ -20,8 +20,9 @@
   (desktop-save-mode)
   ;; An error in the Markdown preview would stop the restore and lose the other files.
   (add-to-list 'desktop-minor-mode-table '(markdown-live-preview-mode nil))
-  ;; The title bar follows the current theme, not the saved one.
-  (add-to-list 'frameset-filter-alist '(ns-appearance . :never)))
+  ;; The title bar follows the current theme and settings, not the saved ones.
+  (dolist (parameter '(ns-appearance ns-transparent-titlebar))
+    (add-to-list 'frameset-filter-alist (cons parameter :never))))
 
 (defun my/trim-whitespace ()
   "Delete trailing whitespace in code and text, where it has no meaning.
