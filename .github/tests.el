@@ -286,6 +286,51 @@
           (my/lint-yaml)
           (should-not (bound-and-true-p yaml-ts-mode-yamllint-options)))))))
 
+(ert-deftest runs-the-test-at-point ()
+  (require 'compile)
+  (ert-with-temp-directory dir
+    (let* ((log (expand-file-name "log" dir))
+           (script (format "echo \"${PWD##*/} $*\" >> %s" log))
+           (process-environment
+            (cons (format "PATH=%s:%s:%s" (test-program "go" script)
+                          (test-program "python3" script) (getenv "PATH"))
+                  process-environment))
+           (project-find-functions (list (lambda (_) (cons 'transient dir))))
+           (directory (default-value 'compilation-directory))
+           (root (file-name-nondirectory (directory-file-name dir)))
+           (run (lambda (command)
+                  (funcall command)
+                  (test-wait (lambda () (not (get-buffer-process "*test*"))))
+                  (car (last (split-string (test-contents log) "\n" t))))))
+      (make-directory (expand-file-name "sub" dir))
+      (cl-letf (((symbol-function 'my/go-setup) #'ignore)
+                ((symbol-function 'eglot-ensure) #'ignore))
+        (dolist (case '(("a_test.go" "package a\n\nfunc TestA() {}\n\nfunc TestB() {\n\tx()\n}\n"
+                         "x()" "sub test -v -run ^TestB$")
+                        ("test_a.py" "class TestC:\n    def test_d(self):\n        x()\n"
+                         "x()" "ROOT -m pytest sub/test_a.py::TestC::test_d")
+                        ("test_b.py" "def test_e():\n    def f():\n        x()\n"
+                         "x()" "ROOT -m pytest sub/test_b.py::test_e")
+                        ("test_c.py" "def test_f():\n    x = 1\n\n    assert x\n"
+                         "x = 1\n" "ROOT -m pytest sub/test_c.py::test_f")))
+          (pcase-let ((`(,name ,text ,place ,expected) case))
+            (setq name (expand-file-name name (expand-file-name "sub" dir))
+                  expected (string-replace "ROOT" root expected))
+            (write-region text nil name)
+            (with-current-buffer (find-file-noselect name)
+              (setq-local compile-command "build")
+              (search-forward place)
+              (should (equal (string-trim (funcall run #'my/test-at-point)) expected))
+              ;; M-p must still repeat the build.
+              (should (equal compile-command "build"))
+              (kill-buffer))
+            (should (equal (default-value 'compilation-directory) directory))
+            (write-region "" nil log)
+            (with-temp-buffer
+              (should (equal (string-trim (funcall run #'my/test-again)) expected))))))
+      (with-temp-buffer
+        (should-error (my/test-at-point) :type 'user-error)))))
+
 (ert-deftest tabs-group-files-by-repository ()
   (ert-with-temp-directory dir
     (let (buffers)

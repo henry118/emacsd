@@ -22,6 +22,7 @@
 (require 'init-c)
 (require 'init-go)
 (require 'init-rust)
+(require 'init-test)
 (require 'init-terminal)
 (require 'init-ai)
 (require 'init-remote)

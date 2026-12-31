@@ -49,7 +49,7 @@ Emacs works without these tools; each one adds completion, navigation or error c
 | C, C++ without `compile_commands.json` | GNU Global: run `C-c i` once in the project |
 | Go | `gopls`, `golangci-lint` |
 | Rust | `rust-analyzer`, `rustfmt` |
-| Python | `basedpyright` |
+| Python | `basedpyright`; `pytest` in the project's `.venv` or for `python3` |
 | Shell | `shellcheck` (error checks only) |
 | YAML | `yamllint` (error checks only) |
 
@@ -100,6 +100,7 @@ These need the `claude` command, logged in.
 | `M-m` | Jump to a symbol in this file |
 | `Page Up` / `Page Down` | Scroll the minibuffer list; `M-p` / `M-n` for earlier inputs |
 | `M-p` / `M-P` | Recompile / compile |
+| `C-c t` / `C-c T` | Run the Go or Python test at point / the last test again. With Go tests selected, press `t` quickly, or `C-c` copies them |
 | `C-c l` | Run `golangci-lint` on the Go module |
 | `C-c r` | Rename a symbol in the whole project |
 | `C-c a` | Quick fix and other code actions |

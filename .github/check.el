@@ -27,7 +27,7 @@
   ;; With all packages loaded, the compiler knows every function that the files may call.
   (dolist (feature (append package-activated-list
                            '(cc-mode desktop diff-mode ediff eglot eww flymake go-ts-mode hideshow
-                             package project tab-line tramp-container)))
+                             package project python tab-line tramp-container)))
     (require feature nil 'noerror))
   (setq broken (seq-remove #'byte-compile-file
                            (append (mapcar #'locate-user-emacs-file '("early-init.el" "init.el"))
