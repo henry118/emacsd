@@ -8,9 +8,11 @@
        (warnings (when (get-buffer "*Warnings*")
                    (with-current-buffer "*Warnings*" (buffer-string))))
        (save-place-alist '(("/docker:container:/file" . 1)))
+       (recentf-list '("/docker:container:/file"))
        ;; These make each start slower, also through the packages that they load.
        (early (progn
                 (save-place--normalize-alist)
+                (recentf-cleanup)
                 (seq-filter #'featurep '(cc-mode embark ob-core package tramp))))
        (byte-compile-error-on-warn t)
        (compiled (make-temp-file "check" nil ".elc"))

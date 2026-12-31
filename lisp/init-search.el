@@ -1,6 +1,11 @@
 ;;; init-search.el --- Minibuffer search and completion -*- lexical-binding: t; -*-
 
 (savehist-mode)
+;; Keep remote files without a check, which would load TRAMP at each start.
+(setopt recentf-keep '("\\`/[^/]*:" recentf-keep-default-predicate))
+(define-advice recentf-cleanup (:around (cleanup) without-tramp)
+  (let ((file-name-handler-alist nil))
+    (funcall cleanup)))
 (recentf-mode)
 
 (use-package vertico

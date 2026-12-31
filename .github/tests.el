@@ -286,6 +286,13 @@
           (my/lint-yaml)
           (should-not (bound-and-true-p yaml-ts-mode-yamllint-options)))))))
 
+(ert-deftest recent-files-keep-remote-ones ()
+  (ert-with-temp-file file
+    (let ((recentf-list (list "/docker:container:/file" "/:/a*b" "/no/such/file" file)))
+      (recentf-cleanup)
+      (should (equal (mapcar #'expand-file-name recentf-list)
+                     (list "/docker:container:/file" "/:/a*b" file))))))
+
 (ert-deftest runs-the-test-at-point ()
   (require 'compile)
   (ert-with-temp-directory dir
